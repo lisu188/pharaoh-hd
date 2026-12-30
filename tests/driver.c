@@ -12,8 +12,8 @@
 static const u32 pages[] = {
     0x45a000, 0x46e000, 0x474000, 0x4a4000, 0x4e8000, 0x4e9000, 0x4ea000, 0x52c000, 0x538000,
 #ifdef PHARAOH_HD
-    0x407000, 0x4cf000, 0x4d9000, 0x4da000, 0x4db000, 0x4dd000, 0x51e000, 0x51f000,
-    0x52f000, 0x536000, 0x537000, 0x53e000,
+    0x407000, 0x40c000, 0x4cf000, 0x4d8000, 0x4d9000, 0x4da000, 0x4db000, 0x4dd000,
+    0x51e000, 0x51f000, 0x520000, 0x52f000, 0x536000, 0x537000, 0x53e000,
 #ifdef PHARAOH_4K
     0x43e000,
 #endif
@@ -25,13 +25,15 @@ static const struct {
 } edits[] = {
 #ifdef PHARAOH_HD
     {0x40765e, 2},  {0x40768b, 2},   {0x4078a7, 3},   {0x4078df, 2},
+    {0x40cad2, 2},  {0x40cad7, 2},   {0x40cbec, 2},   {0x40cbf1, 2},
 #endif
 #ifdef PHARAOH_4K
     {0x43ed79, 132},
 #endif
     {0x45a60a, 68}, {0x46e47e, 1},   {0x474b6e, 23},  {0x4a43c8, 1},
 #ifdef PHARAOH_HD
-    {0x4cfa0a, 2},  {0x4cfa0f, 2},   {0x4cfda3, 2},   {0x4cfdad, 2},  {0x4d9b35, 2},
+    {0x4cfa0a, 2},  {0x4cfa0f, 2},   {0x4cfda3, 2},   {0x4cfdad, 2},
+    {0x4d81af, 2},  {0x4d81b4, 2},   {0x4d9b35, 2},
     {0x4d9b5a, 2},  {0x4da35a, 2},   {0x4da386, 2},   {0x4da809, 2},  {0x4da835, 2},
     {0x4dabee, 2},  {0x4dac1a, 2},   {0x4db0bf, 2},   {0x4db0ed, 2},  {0x4db610, 2},
     {0x4db63d, 2},  {0x4dbb8a, 2},   {0x4dbbb6, 2},
@@ -53,7 +55,7 @@ static const struct {
     {0x51ebab, 54}, {0x51f4a8, 2},
     {0x51f4c5, 2},  {0x51f4d2, 2},   {0x51f4dc, 2},   {0x51f4e6, 2},  {0x51f517, 2},
     {0x51f54a, 2},  {0x51f583, 2},   {0x51f5b8, 2},   {0x51f5cc, 2},  {0x51fe11, 2},
-    {0x51fe1d, 2},  {0x51ff39, 55},
+    {0x51fe1d, 2},  {0x51ff39, 55},  {0x520d0c, 2},   {0x520d11, 2},
 #endif
     {0x52c7a2, 1},
 #ifdef PHARAOH_HD
@@ -219,9 +221,9 @@ void run_tests(void) {
     for (u32 j = 0; j < COUNT(edits); ++j)
         REQUIRE(touched[j]);
 #ifdef PHARAOH_4K
-    REQUIRE(changed == 1075);
+    REQUIRE(changed == 1091);
 #elif defined(PHARAOH_HD)
-    REQUIRE(changed == 922);
+    REQUIRE(changed == 936);
 #else
     REQUIRE(changed == 190);
 #endif

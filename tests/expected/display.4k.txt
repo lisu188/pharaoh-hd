@@ -34,4 +34,5 @@ Senate background matches every pixel at 1408, 696. Smaller images retain their 
 Mission editor lower panel passed.
 Minimap outline stayed inside both city and editor panels.
 16-bit mode requests, both fallbacks and total refusal passed.
+Name panel, 40 names, two headings, OK and both monument lists passed.
 Mode changes, both sidebar positions, status clicks and borders passed.

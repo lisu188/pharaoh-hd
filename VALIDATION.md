@@ -1,6 +1,6 @@
 # Validation of Pharaoh HD and PharaohMod
 
-The tested build is the freestanding Linux cross-build. The Windows SDK build and full Windows game session remain unverified.
+The tested build is the freestanding Linux cross-build. The [full game ran under Wine](#full-game-under-wine). The Windows SDK build and a native Windows game session remain unverified.
 
 ## What ran
 
@@ -34,7 +34,17 @@ The 4K Kingdom viewport leaves 16 source pixels on each axis for the game's pan 
 
 The driver checks resolution changes in both directions. The original fullscreen request loop calls a simulated DirectDraw device. It requests 16-bit surfaces at the selected resolution, then 800×600 and 640×480 on refusal. All three requests can fail. The VM also checks the clip rectangle, pixel count, framebuffer boundaries, the English option label, the adjacent Cancel entry and the guards for missing or changed text, three status hit targets and 47 intermediate sidebar frames in each direction.
 
+The Egyptian name picker originally used (302, 174) for the panel and mouse input in the third mode. Its text follows the centered 640×480 menu. The tests compare the panel and first label coordinates, then pass all 43 button centers through the original hover and click routines. All 40 names reach the text field byte for byte. The two column headings leave it empty and OK returns to the family screen. The panel now starts at (750, 330) in Full HD and (1710, 870) in 4K. The tests also check the coordinates sent to the monument and era lists. These checks cover all three modes and both startup and settings changes.
+
 The test compares every pixel of the Senate background and its margins. It checks a smaller image, the lower portion of the editor panel, both pan limits of the Kingdom map and nine mouse bounds checks at each limit. All three modes in both display profiles retain their last terrain rows, fill the arrow seam and accept the previously excluded edges of the Kingdom map. Testing stops before tool actions and unrelated game logic. The private screenshot contains synthetic terrain and the original UI. The VM omits native Windows presentation and city simulation.
+
+## Full game under Wine
+
+In a separate test, the English GOG game ran under 32-bit Wine 9.0 in a QEMU Linux guest with a 3840×2160 Xvfb desktop. The guest used a private profile and no existing saves. An initial run faulted during intro playback with no audio device. Successful runs used silent audio and skipped the intro movies. This leaves movie playback, audible sound and physical display behavior unverified.
+
+The test opened the Alexandria custom mission at 3840×2160, used the in-game Display settings menu to switch to 800×600 and back to 3840×2160, then exited normally. This passed both before and after the menu fix. On the final copy the measured client sizes matched each selection. DirectDraw reported RGB565 at each step. Captures at both sizes had no entirely black rows or columns.
+
+The original 4K run exposed the misplaced Egyptian name panel. The corrected copy changed only 16 bytes across eight menu coordinates. The panel appeared behind the names in the center of the screen. One automated move and click in the same step selected the previously highlighted row in the slow emulator. Moving to a name, waiting for its highlight and then clicking selected that name. OK copied it into the family name field. The cause of the timing behavior on the virtual desktop is unresolved.
 
 ## Local copies
 
@@ -42,8 +52,8 @@ Each host tool reads the matching original and exclusively creates a separate fi
 
 | Local executable | SHA-256 |
 |---|---|
-| `PharaohHD.exe` | `f72765ea8de2003944e2c22b103ef748bbf7955cea77b1fa519b1be28402dccc` |
-| `Pharaoh4K.exe` | `8787fb64ff637f5c709cd8148d5bdaf8f4a4c168574e6503acf944ea8a11ce2e` |
+| `PharaohHD.exe` | `14d0835d57aa44fec55d1553b2bbbb888d79896edbfdcec1c5a92df009d8c186` |
+| `Pharaoh4K.exe` | `78740a005c9f88688b06b394576f37eca5d45e1f23888b0bc9306376a696666d` |
 
 ## Gameplay results
 
@@ -84,10 +94,10 @@ The driver checks rejection of a different host, a different timestamp, an unrel
 | DLL | Ranges | Bytes covered | Differing bytes | Pages | Resulting CRC-32 |
 |---|---:|---:|---:|---:|---|
 | `PharaohMod.dll` | 19 | 223 | 190 | 9 | `61ffb78b` |
-| `PharaohHD.dll` | 66 | 1027 | 922 | 21 | `a7bd060e` |
-| `Pharaoh4K.dll` | 65 | 1215 | 1075 | 22 | `ef86b351` |
+| `PharaohHD.dll` | 74 | 1043 | 936 | 24 | `9f11057b` |
+| `Pharaoh4K.dll` | 73 | 1231 | 1091 | 25 | `0e2af515` |
 
-The driver simulates one failed acquisition or restoration at each step, covering 18 failure cases for the gameplay DLL, [42 for Full HD](tests/expected/guards.hd.txt) and [44 for 4K](tests/expected/guards.4k.txt). Each profile also encounters a failed first cache flush. Each returned failure with the entire original header and code region intact and the per-page modes restored. Multiple simultaneous or persistent OS failures are outside this result.
+The driver simulates one failed acquisition or restoration at each step, covering 18 failure cases for the gameplay DLL, [48 for Full HD](tests/expected/guards.hd.txt) and [50 for 4K](tests/expected/guards.4k.txt). Each profile also encounters a failed first cache flush. Each returned failure with the entire original header and code region intact and the per-page modes restored. Multiple simultaneous or persistent OS failures are outside this result.
 
 ## Reproduction
 

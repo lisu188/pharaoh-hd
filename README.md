@@ -6,7 +6,8 @@ This C++17 mod adds **3840×2160 (4K UHD)** and **1920×1080 (Full HD)** to Engl
 
 1. [Build](#build-for-windows) the tools and [create a local copy](#create-a-local-copy) if you do not already have one.
 2. Launch **`Pharaoh4K.exe`** for 4K or **`PharaohHD.exe`** for Full HD from the game directory.
-3. In a city, open **Options → Display options**, choose **Full screen**, then select the third resolution. A saved selection of 1024×768 already uses that slot.
+3. In a city, open **Options → Display settings**. If the first button says **Full screen**, use it to enter fullscreen mode. If it says **Windowed screen**, you are already in fullscreen mode.
+4. In **Display options**, choose **3840 x 2160 (4K UHD)** or **1920 x 1080 (Full HD)**, depending on the copy you launched. A saved selection of 1024×768 already uses this slot.
 
 | Resolution | Copy tool | Launch directly | Optional DLL for the original game |
 |---|---|---|---|
@@ -18,7 +19,7 @@ Both copies can coexist. Each maps the third resolution slot to its own size, so
 
 The game draws more of the city at the original artwork scale. Text and controls stay at their native pixel size and can look small on a high-density screen. In 4K, the city spans 61 tile columns with the sidebar open and 63 with it collapsed, over 143 staggered rows. Full HD uses 29 or 31 columns and 71 rows. The Db, Pop and date indicators move with their mouse targets. The sidebar, sliding panels, editor and top bar reuse the installed artwork.
 
-The mod centers fixed 1024×768 backgrounds. The 1200×1600 Kingdom map remains pannable inside a 1184×1584 viewport in 4K or a 1184×934 viewport in Full HD. Mouse input includes the last visible row and column.
+The mod centers fixed 1024×768 backgrounds and aligns the Egyptian name picker, its mouse targets and both monument lists with their menus. The 1200×1600 Kingdom map remains pannable inside a 1184×1584 viewport in 4K or a 1184×934 viewport in Full HD. Mouse input includes the last visible row and column.
 
 ### Create a local copy
 
