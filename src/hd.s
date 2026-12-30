@@ -5,16 +5,22 @@
 .code32
 .text
 .equ origin, 0x40765e
+.ifdef UHD
+.equ width, 3840
+.equ height, 2160
+.else
 .equ width, 1920
 .equ height, 1080
+.endif
 .equ right_shift, width-1024
 .equ cell, 60                   # 58 pixels of art plus two pixels of spacing
-.equ columns, 29
+.equ columns, (width-180)/cell
 .equ rows, 1 + (height-30)/15
 .equ expanded, columns*cell-2
 .equ collapsed, expanded+2*cell
 .equ trim, expanded+162
-.equ inset, 368                 # 1184 visible pixels on the 1200-wide Kingdom map
+.equ inset, (width-1184)/2      # leave 16 pixels for horizontal panning
+.equ mapTop, (height-1584-114)/2 # likewise vertically at 4K, allowing for the controls
 .equ draw, 0x53e590             # thiscall, three stack arguments
 .equ screenWidth, 0xe38db0
 .equ graphics, 0xf55bb0
@@ -51,6 +57,69 @@ begin selectRight, 0x4078a7
 finish selectRight
 edge selectBottom, 0x4078df
 
+.ifdef UHD
+# The 143-row camera outline is taller than the 111-pixel minimap.
+# Intersect the actual camera bounds with the minimap before the game's
+# outline primitive, which clips against the entire display. EBX and EBP
+# still contain the minimap's left and top coordinates.
+begin minimap, 0x43ed79
+    mov edi, 0x70e430
+    mov eax, [edi+0x44]         # camera row
+    sub eax, [edi-0x58]         # first minimap row
+    add eax, ebp
+    mov ecx, [edi+0x48]         # camera column
+    sub ecx, [edi-0x54]         # first minimap column
+    lea ecx, [ebx+ecx*2]
+    mov esi, [edi+0x30]         # camera height
+    mov edx, [edi+0x34]
+    add edx, edx                # camera width
+    cmp dword ptr [0x6fdc50], 0
+    je clipMini
+    cmp dword ptr [0x605a3c], 1
+    jne clipMini
+    sub edx, 4                  # retain the editor's viewport adjustment
+    sub esi, 6
+clipMini:
+    add esi, eax
+    add edx, ecx
+    cmp eax, ebp
+    cmovl eax, ebp
+    cmp ecx, ebx
+    cmovl ecx, ebx
+    cmp esi, [edi-0x68]         # minimap bottom
+    cmovg esi, [edi-0x68]
+    cmp edx, [edi-0x64]         # minimap right
+    cmovg edx, [edi-0x64]
+    sub esi, eax
+    jle miniDone
+    sub edx, ecx
+    jle miniDone
+    push 0xe70b
+    push esi
+    push edx
+    push eax
+    push ecx
+    call 0x4cd680
+    add esp, 20
+miniDone:
+    # Restore the full display clip (bottom, top, right, left).
+    cld
+    mov edi, 0xd3b550
+    mov esi, screenWidth-4      # height followed by width
+    xor eax, eax
+    movsd
+    stosd
+    movsd
+    stosd
+    pop edi
+    pop esi
+    pop ebp
+    pop ebx
+    add esp, 0x2c
+    ret
+finish minimap
+.endif
+
 # Mode 3 has two paths. Both feed the stock stride, clipping, centering,
 # surface allocation and DirectDraw mode selection code.
 shortValue bootWidth,    0x4cfa0a, width
@@ -75,6 +144,33 @@ edge tool6Right,  0x4dbb8a
 edge tool6Bottom, 0x4dbbb6
 
 # The city renderer shares these tile counts with scrolling and hit testing.
+.ifdef UHD
+# PUSH imm8 sign-extends 143. Subtract the mode width to clear AX on
+# a match, then load AL and push the full register. The game has already
+# loaded the zero-extended screen width into EAX. Keep the stock fallbacks.
+begin collapsedGrid, 0x4ddee7
+    sub ax, width
+    push 30
+    push 58
+    jne 1f
+    mov al, rows
+    push eax
+    push columns+2
+    jmp 1f+4
+1:
+finish collapsedGrid
+begin expandedGrid, 0x4ddf3d
+    sub ax, width
+    jne 1f
+    push 30
+    push 58
+    mov al, rows
+    push eax
+    push columns
+    jmp 1f+8
+1:
+finish expandedGrid
+.else
 shortValue collapsedMode, 0x4ddee8, width
 begin collapsedGrid, 0x4ddef3
 .byte rows, 0x6a, columns+2
@@ -83,6 +179,7 @@ shortValue expandedMode, 0x4ddf3e, width
 begin expandedGrid, 0x4ddf49
 .byte rows, 0x6a, columns
 finish expandedGrid
+.endif
 
 # The original routine only writes the two sidebar anchors. Reset the
 # Kingdom inset as well when switching back to 640 or 800 pixels.
@@ -91,6 +188,27 @@ begin layout, 0x51e930
     push 16
     pop edx
     mov ecx, 478
+.ifdef UHD
+    cmp ax, 640
+    je smallMap
+    add ecx, 120
+    cmp ax, 800
+    je smallMap
+    sub eax, width
+    jne done
+    mov cx, expanded
+    mov dx, inset
+    mov al, mapTop
+    jmp store
+smallMap:
+    mov eax, edx
+store:
+    # The 1200x1600 Kingdom bitmap is smaller than the 4K surface.
+    # The game subtracts both margins before clamping the scroll offsets.
+    mov [0x5d2a1c], eax
+    add eax, 114
+    mov [0x5d2a20], eax
+.else
     cmp eax, 640
     je store
     add ecx, 120
@@ -101,6 +219,7 @@ begin layout, 0x51e930
     mov cx, expanded
     mov dx, inset
 store:
+.endif
     mov [0x5d2a18], edx
     mov [0xf53f64], ecx
     add ecx, 120
@@ -109,12 +228,14 @@ store:
 done:
     ret
 
+.ifndef UHD
 # Draw the lower part first so the top of the second strip is hidden.
 drawTrim:
     mov eax, height-768
     call trimAtY
     xor eax, eax
     jmp trimAtY
+.endif
 finish layout
 
 begin border, 0x51e995
@@ -191,14 +312,25 @@ refresh:
     pop esi
     jmp 0x51ec70
 
-# Each relief is 285 pixels tall. Place the two complete carvings flush
-# against the controls and the floor. Repeat the bottom border between them.
+# Each relief is 285 pixels tall. Keep a complete carving at the floor.
 lowerHD:
+.ifdef UHD
+    mov eax, 480
+nextPanel:
+    push eax
+    call panelAtY
+    pop eax
+    # Six panels overlap by six pixels along their stone borders.
+    add eax, (height-285-480)/5
+    cmp eax, height-285
+    jb nextPanel
+.else
     mov eax, height-2*285
     call panelAtY
     mov eax, 480
     call panelAtY
     mov eax, height-285
+.endif
 panelAtY:
     push eax
     push edi
@@ -234,7 +366,15 @@ labelDone:
     ret
 oldLabel:
     .asciz "1024 x 768 resolution"
+newLabel:
+.ifdef UHD
+    .ascii "3840 x 2160  (4K UHD)"
+.else
     .ascii "1920 x 1080 (Full HD)"
+.endif
+.if (. - newLabel) != 21
+    .error "Display label must fit the original text entry exactly"
+.endif
 
 # The game has already locked a 16-bit display surface for the current draw.
 clearMatte:
@@ -322,10 +462,21 @@ begin topBar, 0x536670
     cmp ax, width
     jne barDone
     xor edx, edx
+.ifdef UHD
+nextBar:
+    push edx
+    call barAtX
+    pop edx
+    # Only the last strip should show the blank lip above the sidebar.
+    add edx, (trim-1000)/4
+    cmp edx, trim-1000
+    jb nextBar
+.else
     call barAtX
     mov edx, 768
     call barAtX
     mov edx, trim-1000
+.endif
 barAtX:
     push 0
     push edx
@@ -362,6 +513,34 @@ mapTick:
     jmp 0x4cd810
 finish topBar
 
+.ifdef UHD
+# Share the two original trim routines. The 800 mode enters at 537100
+# with a single strip. In 4K, draw three overlapping strips from below.
+begin rightTrim, 0x537100
+    push esi
+    xor esi, esi
+    push esi
+    push 760
+    mov eax, [panels]
+    inc eax
+    jmp drawStrip
+drawTrim:
+    push esi
+    mov esi, height-768
+nextStrip:
+    push esi
+    push trim
+    mov eax, [panels]
+drawStrip:
+    add eax, 2
+    push eax
+    mov ecx, graphics
+    call draw
+    sub esi, (height-768)/2
+    jns nextStrip
+    pop esi
+    ret
+.else
 begin rightTrim, 0x537120
 trimAtY:
     push eax
@@ -372,6 +551,7 @@ trimAtY:
     mov ecx, graphics
     call draw
     ret
+.endif
 finish rightTrim
 
 begin backdrop, 0x53e6a4

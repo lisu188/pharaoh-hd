@@ -15,6 +15,7 @@ import tempfile
 from fixtures import IMAGE, INPUTS, sections, tables
 
 BASE = Path(__file__).resolve().parent
+DISPLAY_MODES = {"hd": (1920, 1080), "4k": (3840, 2160)}
 SUITES = ("guards", "age", "win", "orders", "finance", "city")
 OUTPUTS = {
     "mod-sections.bin",
@@ -27,6 +28,7 @@ OUTPUTS = {
     "checked.bin",
     "panel.bin",
     "PharaohHD.exe",
+    "Pharaoh4K.exe",
     "frame.raw",
 }
 CFLAGS = [
@@ -230,12 +232,20 @@ def display_inputs(game):
     return blocks + bytes(16)
 
 
-def check_copy(work, program, original):
+def copy_name(profile):
+    return "Pharaoh4K.exe" if profile == "4k" else "PharaohHD.exe"
+
+
+def check_copy(work, program, original, profile):
     """Ensure the optional offline tool can create only a fresh, matching copy."""
-    game, output = work / "Pharaoh.exe", work / "PharaohHD.exe"
+    game, output = work / "Pharaoh.exe", work / copy_name(profile)
+    other = work / copy_name("hd" if profile == "4k" else "4k")
+    other.write_bytes(b"existing installation")
 
     def invoke(accepted):
         result = subprocess.run([program], cwd=work, capture_output=True, timeout=15)
+        if other.read_bytes() != b"existing installation":
+            raise RuntimeError("The copy tool modified the other resolution's executable")
         if result.returncode != (0 if accepted else 1):
             raise RuntimeError(
                 f"Unexpected result {result.returncode} from {program}: {result.stderr}"
@@ -261,12 +271,12 @@ def check_copy(work, program, original):
     if game.read_bytes() != original or output.read_bytes() != changed:
         raise RuntimeError("The copy tool overwrote an existing file")
     print(
-        f"PASS  Verified separate HD copy, SHA-256 {hashlib.sha256(changed).hexdigest()}",
+        f"PASS  Verified separate {output.name} copy, SHA-256 {hashlib.sha256(changed).hexdigest()}",
         flush=True,
     )
 
 
-def prepare_suite(work, suite, capture=False):
+def prepare_suite(work, suite, profile, capture):
     ranges, parts = sections(suite)
     for a, b in ranges:
         if not (IMAGE + 0x1000 <= a < b <= IMAGE + INPUTS["Pharaoh.exe"][0]) or a in parts:
@@ -279,11 +289,13 @@ def prepare_suite(work, suite, capture=False):
             fill = ",0xcc" if va < 0x56F000 else ""
             print(f".org {va-IMAGE}{fill}\n{assembly}", file=stream)
         print('.section .resources,"a"\n.incbin "Pharaoh_Text.eng"', file=stream)
-        if suite == "guards" and (work / "PharaohHD.exe").is_file():
-            print('.section .offline,"a"\n.incbin "PharaohHD.exe",0,0x16f000', file=stream)
+        if suite == "guards" and (work / copy_name(profile)).is_file():
+            print(f'.section .offline,"a"\n.incbin "{copy_name(profile)}",0,0x16f000', file=stream)
         if suite == "display":
             print('.section .art,"a"\n.incbin "panel.bin"', file=stream)
     extra = ["-DCAPTURE"] if capture else []
+    if profile == "4k":
+        extra.append("-DPHARAOH_4K")
     subprocess.run(
         [*CFLAGS, *extra, BASE / "game" / (suite + ".c"), "-o", "cases.o"], cwd=work, check=True
     )
@@ -303,8 +315,8 @@ def verify_game_code(work, ranges, original):
             raise RuntimeError(f"Game bytes differ at {a:#x} through {b-1:#x}")
 
 
-def run_suite(work, suite, original, hd=False, capture=None):
-    ranges = prepare_suite(work, suite, bool(capture))
+def run_suite(work, suite, original, profile, capture=None):
+    ranges = prepare_suite(work, suite, profile, bool(capture))
     for mode in ([2] if suite == "guards" else [0, 1]):
         subprocess.run(
             [
@@ -335,9 +347,13 @@ def run_suite(work, suite, original, hd=False, capture=None):
                 ]
             )
         result = subprocess.run(
-            command, cwd=work, stdout=subprocess.PIPE, timeout=120 if mode == 2 else 45
+            command, cwd=work, stdout=subprocess.PIPE, timeout=120 if mode == 2 or capture else 45
         )
-        case = suite + (".fixed" if mode == 1 else ".hd" if mode == 2 and hd else "")
+        case = suite + (".fixed" if mode == 1 else "")
+        if mode == 2 and profile:
+            case = f"guards.{profile}"
+        if suite == "display" and mode == 1 and profile == "4k":
+            case = "display.4k"
         if result.returncode != 33:  # start.s writes 16 to the exit port after success.
             raise RuntimeError(
                 f"{case} exited with {result.returncode}\n{result.stdout.decode(errors='replace')}"
@@ -353,13 +369,16 @@ def run_suite(work, suite, original, hd=False, capture=None):
             raise RuntimeError("".join(diff))
         if capture and mode == 1:
             frame = (work / "frame.raw").read_bytes()
-            if len(frame) != 1920 * 1080 * 2:
-                raise RuntimeError("Incomplete 1920 x 1080 frame")
+            width, height = DISPLAY_MODES[profile]
+            if len(frame) != width * height * 2:
+                raise RuntimeError(f"Incomplete {width} x {height} frame")
             # Write an unscaled, top-down 16-bit BMP directly from the VM framebuffer.
             with capture.open("xb") as file:
                 file.write(struct.pack("<2sIII", b"BM", 54 + len(frame), 0, 54))
                 file.write(
-                    struct.pack("<IiiHHIIiiII", 40, 1920, -1080, 1, 16, 0, len(frame), 0, 0, 0, 0)
+                    struct.pack(
+                        "<IiiHHIIiiII", 40, width, -height, 1, 16, 0, len(frame), 0, 0, 0, 0
+                    )
                 )
                 file.write(frame)
         print(f"PASS  {case}", flush=True)
@@ -391,14 +410,20 @@ def dispose(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hd", action="store_true", help="Test the combined HD and gameplay DLL")
+    display = parser.add_mutually_exclusive_group()
+    display.add_argument(
+        "--hd", dest="profile", action="store_const", const="hd", help="Test Full HD"
+    )
+    display.add_argument(
+        "--4k", dest="profile", action="store_const", const="4k", help="Test 4K UHD"
+    )
     parser.add_argument("--dll", type=Path, required=True)
     parser.add_argument("--game", type=Path, help="Local English GOG game directory for QEMU tests")
     parser.add_argument("--copy-tool", type=Path, help="Compare the offline HD copy with the DLL")
     parser.add_argument("--capture", type=Path, help="Write an HD test frame to a new BMP file")
     args = parser.parse_args()
-    if (args.copy_tool or args.capture) and not (args.hd and args.game):
-        parser.error("--copy-tool and --capture need --hd and --game")
+    if (args.copy_tool or args.capture) and not (args.profile and args.game):
+        parser.error("--copy-tool and --capture need --game and either --hd or --4k")
     dll = args.dll.resolve(strict=True)
     check_dll(dll)
     if not args.game:
@@ -417,18 +442,20 @@ def main():
             cwd=work,
             check=True,
         )
-        defines = ["-DPHARAOH_HD"] if args.hd else []
+        defines = ["-DPHARAOH_HD"] if args.profile else []
+        if args.profile == "4k":
+            defines.append("-DPHARAOH_4K")
         if args.copy_tool:
-            check_copy(work, args.copy_tool.resolve(strict=True), data["Pharaoh.exe"])
+            check_copy(work, args.copy_tool.resolve(strict=True), data["Pharaoh.exe"], args.profile)
             defines.append("-DPHARAOH_COMPARE_COPY")
         subprocess.run(
             [*CFLAGS, *defines, BASE / "driver.c", "-o", "driver.o"], cwd=work, check=True
         )
         for suite in SUITES:
-            run_suite(work, suite, data["Pharaoh.exe"], args.hd)
-        if args.hd:
+            run_suite(work, suite, data["Pharaoh.exe"], args.profile)
+        if args.profile:
             (work / "panel.bin").write_bytes(display_inputs(args.game))
-            run_suite(work, "display", data["Pharaoh.exe"], True, args.capture)
+            run_suite(work, "display", data["Pharaoh.exe"], args.profile, args.capture)
     finally:
         dispose(work)
 

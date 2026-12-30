@@ -1,4 +1,4 @@
-"""Reproduce the fixed Pharaoh HD display table from the annotated x86 source."""
+"""Reproduce both Pharaoh display tables from the annotated x86 source."""
 
 import argparse
 from hashlib import sha256
@@ -10,7 +10,6 @@ import tempfile
 from zlib import crc32
 
 ROOT = Path(__file__).resolve().parents[1]
-HEADER = ROOT / "src/hd_bytes.hpp"
 ORIGIN = 0x40765E
 BASE = 0x400000
 TARGET = "b21b7d719491bb45dfb324ba95231a5b0960ab25fea1bf3fb21da65da7eca662"
@@ -26,11 +25,12 @@ LIMITS = {
 }
 
 
-def assemble():
+def assemble(uhd):
     work = Path(tempfile.mkdtemp(prefix="pharaoh-hd-asm-")).resolve()
     obj, binary = work / "hd.o", work / "hd.bin"
     try:
-        subprocess.run(["as", "--32", ROOT / "src/hd.s", "-o", obj], check=True)
+        flags = ["--defsym", "UHD=1"] if uhd else []
+        subprocess.run(["as", "--32", *flags, ROOT / "src/hd.s", "-o", obj], check=True)
         subprocess.run(
             [
                 "ld",
@@ -72,10 +72,13 @@ def assemble():
         print(f"Removed {removed} temporary bytes from {work}")
 
 
-def generate(original):
+def generate(original, uhd):
     if sha256(original).hexdigest() != TARGET:
         raise ValueError("Expected the English GOG Pharaoh Gold 2.1.0.0 executable")
-    names, binary = assemble()
+    names, binary = assemble(uhd)
+    limits = LIMITS.copy()
+    if uhd:
+        limits.update(minimap=0x43EE03, collapsedGrid=0x4DDEF8, expandedGrid=0x4DDF4E)
     data = bytearray()
     regions = []
     code = bytearray(original[0x1000:0x16E24D])
@@ -87,8 +90,11 @@ def generate(original):
         name = label[5:]
         previous, end = end, names["end_" + name]
         va = ORIGIN + start
-        if not (previous <= start < end <= len(binary)) or ORIGIN + end > LIMITS.get(name, va + 6):
+        if not (previous <= start < end <= len(binary)) or ORIGIN + end > limits.get(name, va + 6):
             raise ValueError(f"{name} exceeds its allotted instructions")
+        # Both 4K branches jump over stock fallback pushes relative to their end.
+        if uhd and name in ("collapsedGrid", "expandedGrid") and ORIGIN + end != limits[name]:
+            raise ValueError(f"{name} must end at the stock fallback")
         pos = va - BASE - 0x1000
         old = code[pos : pos + end - start]
         patch = binary[start:end]
@@ -126,14 +132,17 @@ def generate(original):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", type=Path, required=True)
-    parser.add_argument("--write", action="store_true", help="Update the checked-in C++ table")
+    parser.add_argument("--write", action="store_true", help="Update the checked-in C++ tables")
     args = parser.parse_args()
-    source = generate((args.game / "Pharaoh.exe").read_bytes())
-    if args.write:
-        HEADER.write_text(source)
-    elif HEADER.read_text() != source:
-        raise SystemExit("HD table differs from the assembler source")
-    print("Pharaoh HD display table matches the assembly.")
+    original = (args.game / "Pharaoh.exe").read_bytes()
+    for uhd, name in [(False, "hd_bytes.hpp"), (True, "uhd_bytes.hpp")]:
+        header = ROOT / "src" / name
+        source = generate(original, uhd)
+        if args.write:
+            header.write_text(source)
+        elif header.read_text() != source:
+            raise SystemExit(f"{name} differs from the assembler source")
+        print(f"{name} matches the assembly.")
 
 
 if __name__ == "__main__":

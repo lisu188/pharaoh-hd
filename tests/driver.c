@@ -14,6 +14,9 @@ static const u32 pages[] = {
 #ifdef PHARAOH_HD
     0x407000, 0x4cf000, 0x4d9000, 0x4da000, 0x4db000, 0x4dd000, 0x51e000, 0x51f000,
     0x52f000, 0x536000, 0x537000, 0x53e000,
+#ifdef PHARAOH_4K
+    0x43e000,
+#endif
 #endif
 };
 // Independent list of permitted byte ranges, including the display changes.
@@ -23,24 +26,43 @@ static const struct {
 #ifdef PHARAOH_HD
     {0x40765e, 2},  {0x40768b, 2},   {0x4078a7, 3},   {0x4078df, 2},
 #endif
+#ifdef PHARAOH_4K
+    {0x43ed79, 132},
+#endif
     {0x45a60a, 68}, {0x46e47e, 1},   {0x474b78, 13},
 #ifdef PHARAOH_HD
     {0x4cfa0a, 2},  {0x4cfa0f, 2},   {0x4cfda3, 2},   {0x4cfdad, 2},  {0x4d9b35, 2},
     {0x4d9b5a, 2},  {0x4da35a, 2},   {0x4da386, 2},   {0x4da809, 2},  {0x4da835, 2},
     {0x4dabee, 2},  {0x4dac1a, 2},   {0x4db0bf, 2},   {0x4db0ed, 2},  {0x4db610, 2},
-    {0x4db63d, 2},  {0x4dbb8a, 2},   {0x4dbbb6, 2},   {0x4ddee8, 2},  {0x4ddef3, 3},
+    {0x4db63d, 2},  {0x4dbb8a, 2},   {0x4dbbb6, 2},
+#ifdef PHARAOH_4K
+    {0x4ddee7, 17}, {0x4ddf3d, 17},
+#else
+    {0x4ddee8, 2},  {0x4ddef3, 3},
     {0x4ddf3e, 2},  {0x4ddf49, 3},
+#endif
 #endif
     {0x4e86e1, 9},  {0x4e8c42, 26},  {0x4e92fd, 1},   {0x4ea454, 15},
 #ifdef PHARAOH_HD
-    {0x51e930, 89}, {0x51e995, 85},  {0x51ea62, 248}, {0x51ebab, 54}, {0x51f4a8, 2},
+    {0x51e930, 89}, {0x51e995, 85},
+#ifdef PHARAOH_4K
+    {0x51ea62, 247},
+#else
+    {0x51ea62, 248},
+#endif
+    {0x51ebab, 54}, {0x51f4a8, 2},
     {0x51f4c5, 2},  {0x51f4d2, 2},   {0x51f4dc, 2},   {0x51f4e6, 2},  {0x51f517, 2},
     {0x51f54a, 2},  {0x51f583, 2},   {0x51f5b8, 2},   {0x51f5cc, 2},  {0x51fe11, 2},
     {0x51fe1d, 2},  {0x51ff39, 55},
 #endif
     {0x52c7a2, 1},
 #ifdef PHARAOH_HD
-    {0x52f8d1, 5},  {0x536670, 157}, {0x537120, 26},
+    {0x52f8d1, 5},
+#ifdef PHARAOH_4K
+    {0x536670, 158}, {0x537100, 58},
+#else
+    {0x536670, 157}, {0x537120, 26},
+#endif
 #endif
     {0x5380b2, 29},
 #ifdef PHARAOH_HD
@@ -195,7 +217,9 @@ void run_tests(void) {
     }
     for (u32 j = 0; j < COUNT(edits); ++j)
         REQUIRE(touched[j]);
-#ifdef PHARAOH_HD
+#ifdef PHARAOH_4K
+    REQUIRE(changed == 1022);
+#elif defined(PHARAOH_HD)
     REQUIRE(changed == 869);
 #else
     REQUIRE(changed == 137);

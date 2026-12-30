@@ -206,6 +206,7 @@ def sections(suite):
                 (0x425730, 0x42583F),  # original button drawing
                 (0x427A20, 0x42C736),  # clipped and unclipped terrain diamonds
                 (0x43E670, 0x43EF07),  # minimap and viewport rectangle
+                (0x442800, 0x44286A),  # Kingdom map panning limits
                 (0x4303A0, 0x430480),  # city clip rectangle and grid dimensions
                 (0x430790, 0x43095C),  # city mouse-to-tile mapping
                 (0x430D30, 0x430E57),  # camera position and clip setup

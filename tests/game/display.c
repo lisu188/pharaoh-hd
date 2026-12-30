@@ -12,7 +12,17 @@
 #define OPEN INT(0xf53f64)
 #define CLOSED INT(0xf53f60)
 #define INSET INT(0x5d2a18)
-#define FB 0x2200000
+#define MAP_TOP INT(0x5d2a1c)
+#define MAP_BOTTOM INT(0x5d2a20)
+// Keep the 16,588,800-byte UHD framebuffer above the art and external sprite cache.
+#define FB 0x4000000
+#ifdef PHARAOH_4K
+#define HD_WIDTH 3840
+#define HD_HEIGHT 2160
+#else
+#define HD_WIDTH 1920
+#define HD_HEIGHT 1080
+#endif
 #define GRAPHICS 0xf55bb0
 #define ASSETS 0x2c00000
 #define IMAGE(n) (GRAPHICS + 0x180e48 + (n) * 64)
@@ -112,9 +122,15 @@ static void dimensions(int w, int h) {
     CHECK(LEFT == 0 && TOP == 0 && RIGHT == w && BOTTOM == h);
 }
 
+static void map_margins(int w) {
+    CHECK(INSET == (w == 3840 ? 1328 : w == 1920 ? 368 : 16));
+    CHECK(MAP_TOP == (w == 3840 ? 231 : 16));
+    CHECK(MAP_BOTTOM == (w == 3840 ? 345 : 130));
+}
+
 static void set_mode(int mode, int boot) {
-    int w = mode == 1 ? 640 : mode == 2 ? 800 : hd ? 1920 : 1024;
-    int h = mode == 1 ? 480 : mode == 2 ? 600 : hd ? 1080 : 768;
+    int w = mode == 1 ? 640 : mode == 2 ? 800 : hd ? HD_WIDTH : 1024;
+    int h = mode == 1 ? 480 : mode == 2 ? 600 : hd ? HD_HEIGHT : 768;
     if (boot) {
         INT(0xe38e68) = mode;
         CALL(0x4cf982);
@@ -124,7 +140,7 @@ static void set_mode(int mode, int boot) {
     dimensions(w, h);
     CHECK(INT(0xe38e68) == mode);
     CALL(0x51e930);
-    CHECK(INSET == (w == 1920 ? 368 : 16));
+    map_margins(w);
 }
 
 // The guest selects the dimensions. A simulated DirectDraw device accepts
@@ -132,10 +148,10 @@ static void set_mode(int mode, int boot) {
 static int attempts, refusals;
 static int __attribute__((stdcall)) request_mode(void *device, int w, int h, int depth) {
     CHECK(device && depth == 16 && attempts < 3);
-    CHECK(w == (attempts == 0 ? (hd ? 1920 : 1024) : attempts == 1 ? 800 : 640));
-    CHECK(h == (attempts == 0 ? (hd ? 1080 : 768) : attempts == 1 ? 600 : 480));
+    CHECK(w == (attempts == 0 ? (hd ? HD_WIDTH : 1024) : attempts == 1 ? 800 : 640));
+    CHECK(h == (attempts == 0 ? (hd ? HD_HEIGHT : 768) : attempts == 1 ? 600 : 480));
     dimensions(w, h);
-    CHECK(INSET == (w == 1920 ? 368 : 16));
+    map_margins(w);
     return attempts++ < refusals;
 }
 
@@ -205,12 +221,17 @@ static void city_input(int rows, int cols) {
 }
 
 static void city(int collapsed) {
-    int rows = HEIGHT == 1080 ? 71 : HEIGHT == 768 ? 50 : HEIGHT == 600 ? 39 : 31;
-    int cols = (WIDTH == 1920   ? 29
-                : WIDTH == 1024 ? 14
-                : WIDTH == 800  ? 10
-                                : 8) +
-               2 * collapsed;
+    int rows = HEIGHT == 2160   ? 143
+               : HEIGHT == 1080 ? 71
+               : HEIGHT == 768  ? 50
+               : HEIGHT == 600  ? 39
+                                : 31;
+    int cols = WIDTH == 3840   ? 61
+               : WIDTH == 1920 ? 29
+               : WIDTH == 1024 ? 14
+               : WIDTH == 800  ? 10
+                               : 8;
+    cols += 2 * collapsed;
     INT(0xf53f78) = collapsed;
     if (collapsed)
         CALL(0x4ddec0);
@@ -232,7 +253,7 @@ static void city(int collapsed) {
     city_input(rows, cols);
     CALL(0x51e990);
 #ifdef CAPTURE
-    if (WIDTH == 1920 && !collapsed) {
+    if (WIDTH == HD_WIDTH && !collapsed) {
         const u8 *frame = (const u8 *)FB;
         int n = 2 * WIDTH * HEIGHT;
         asm volatile("cld; rep outsb" : "+S"(frame), "+c"(n) : "d"(0xe8) : "memory");
@@ -272,7 +293,7 @@ static void city(int collapsed) {
     value("  unpainted pixels ", gaps);
     value(" black rows ", cleared);
     line();
-    if (WIDTH == 1920 || WIDTH == 1024) {
+    if (WIDTH >= 1024) {
         int shift = WIDTH - 1024;
         CHECK(INT(0xf53dc4) == 493 + shift && INT(0xf53dc0) == 637 + shift &&
               INT(0xf53dbc) == 885 + shift);
@@ -287,7 +308,55 @@ static void city(int collapsed) {
             CHECK(PIXEL(WIDTH - 1, y) != SENTINEL);
         }
         CHECK(PIXEL(end - 1, 650) != SENTINEL);
+        // Only the last tile of the menu bar may contain the blank sidebar lip.
+        if (WIDTH == 3840)
+            for (int y = 23; y < 30; ++y)
+                for (int x = 705; x < 5 * 705; ++x)
+                    CHECK(PIXEL(x, y) == PIXEL(x % 705, y));
     }
+}
+
+// A 143-row camera can extend beyond the 111-pixel minimap. Use the
+// stock origin calculation, including cameras that straddle the map edges.
+static void minimap(void) {
+    const int cameras[][2] = {{85, 156}, {75, 162}, {96, 204}, {50, 70}, {175, 280}};
+    if (WIDTH != 3840)
+        return;
+    INT(0xf53f78) = 0;
+    CALL(0x4ddf20);
+    for (int editor = 0; editor <= 1; ++editor) {
+        INT(0x605a3c) = INT(0x6fdc50) = editor;
+        int left = OPEN + (editor ? 8 : 13), top = editor ? 36 : 59;
+        for (unsigned i = 0; i < sizeof(cameras) / sizeof(cameras[0]); ++i) {
+            INT(0x70e478) = cameras[i][0];
+            INT(0x70e474) = cameras[i][1];
+            for (int y = 0; y < 320; ++y)
+                for (int x = OPEN - 64; x < WIDTH; ++x)
+                    PIXEL(x, y) = SENTINEL;
+            ((void (*)(int, int, int, int))0x43e810)(left, top, 73, 111);
+            int x0 = left + 2 * (cameras[i][0] - INT(0x70e3dc));
+            int y0 = top + cameras[i][1] - INT(0x70e3d8);
+            int x1 = x0 + 122 - editor * 4, y1 = y0 + 143 - editor * 6;
+            if (x0 < left)
+                x0 = left;
+            if (x1 > left + 146)
+                x1 = left + 146;
+            if (y0 < top)
+                y0 = top;
+            if (y1 > top + 111)
+                y1 = top + 111;
+            for (int y = 0; y < 320; ++y)
+                for (int x = OPEN - 64; x < WIDTH; ++x) {
+                    int outline = x >= x0 && x < x1 && y >= y0 && y < y1 &&
+                                  (x == x0 || x == x1 - 1 || y == y0 || y == y1 - 1);
+                    CHECK((PIXEL(x, y) == 0xe70b) == outline);
+                }
+            boundaries();
+            dimensions(WIDTH, HEIGHT);
+        }
+    }
+    INT(0x605a3c) = INT(0x6fdc50) = 0;
+    say("Minimap outline stayed inside both city and editor panels.\n");
 }
 
 static void slide(void) {
@@ -297,14 +366,14 @@ static void slide(void) {
         INT(0xf53f78) = direction;
         for (int frame = 0; frame < 47; ++frame) {
             INT(0xf53f7c) = frame;
-            if (WIDTH == 1920)
+            if (WIDTH == HD_WIDTH)
                 for (int y = 480; y < HEIGHT; ++y)
-                    for (int x = OPEN; x < 1900; ++x)
+                    for (int x = OPEN; x < OPEN + 162; ++x)
                         PIXEL(x, y) = SENTINEL;
             CALL(0x51fddd);
             boundaries();
             CHECK(RIGHT == WIDTH);
-            if (WIDTH == 1920) {
+            if (WIDTH == HD_WIDTH) {
                 int offset = INT(0x5f8260 + 4 * (direction ? 47 - frame : frame));
                 int edge = OPEN + (offset > 120 ? 120 : offset);
                 for (int y = 480; y < HEIGHT; ++y)
@@ -340,18 +409,27 @@ static void map_input(int x, int y, int expected) {
 static void map(void) {
     INT(0xf56db4) = 21;
     const u16 *original = (u16 *)INT(IMAGE(21));
-    int w = WIDTH - 2 * INSET, h = HEIGHT - 146;
+    int w = WIDTH - 2 * INSET, h = HEIGHT - MAP_TOP - MAP_BOTTOM;
+    CHECK(w > 0 && w < 1200 && h > 0 && h < 1600);
+    if (WIDTH == 3840)
+        CHECK(w == 1184 && h == 1584);
     for (int far = 0; far <= 1; ++far) {
         paint(SENTINEL);
         BYTE(0xe38dda) = 20 + far;
+        // Exercise the independent keyboard/mouse panning clamp as well as drawing.
+        INT(0x775910) = INT(0x77590c) = far ? 1599 : -20;
+        CALL(0x442800);
+        CHECK(INT(0x775910) == (far ? 1200 - w - 1 : 0));
+        CHECK(INT(0x77590c) == (far ? 1600 - h - 1 : 0));
         INT(0x775910) = far ? 1599 : 0;
         INT(0x77590c) = far ? 1599 : 0;
         CALL(0x52f8b0);
         CHECK(INT(0xd3b574) == w && INT(0xd3b570) == h);
-        CHECK(LEFT == INSET && TOP == 16 && RIGHT == WIDTH - INSET && BOTTOM == HEIGHT - 130);
+        CHECK(LEFT == INSET && TOP == MAP_TOP && RIGHT == WIDTH - INSET &&
+              BOTTOM == HEIGHT - MAP_BOTTOM);
         int sx = INT(0xd3b56c), sy = INT(0xd3b568);
         CHECK(sx == (far ? 1200 - w - 1 : 0) && sy == (far ? 1600 - h - 1 : 0));
-        CHECK(PIXEL(0, 0) == (WIDTH == 1920 ? 0 : SENTINEL));
+        CHECK(PIXEL(0, 0) == (WIDTH == HD_WIDTH ? 0 : SENTINEL));
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x)
                 CHECK(PIXEL(LEFT + x, TOP + y) == original[(sy + y) * 1200 + sx + x]);
@@ -364,7 +442,8 @@ static void map(void) {
         map_input(RIGHT - 1, TOP, hd);
         map_input(LEFT, BOTTOM - 1, hd);
         map_input(RIGHT - 1, BOTTOM - 1, hd);
-        map_input(WIDTH - 2 * INSET - 1, BOTTOM - TOP - 1, 1);
+        map_input(LEFT + w / 2, TOP + h / 2, 1);
+        map_input(w - 1, h - 1, w - 1 >= LEFT);
     }
     BYTE(0xe38dda) = 1;
     LEFT = TOP = 0;
@@ -413,6 +492,8 @@ static void editor(void) {
     boundaries();
     for (int y = 480; y < INT(0x70e430); ++y) {
         int start = y < 765 ? 480 : y < 795 ? 510 : 795;
+        if (HEIGHT == 2160)
+            start = y >= 1875 ? 1875 : 480 + (y - 480) / 279 * 279;
         CHECK(PIXEL(OPEN + 10, y) == SHORT(INT(IMAGE(70)) + 2 * ((y - start) * 162 + 10)));
     }
     INT(0x605a3c) = 0;
@@ -444,6 +525,8 @@ void test_cases(void) {
     asm volatile("mov $fixed_mode,%0" : "=r"(hd));
     setup_graphics();
     label_guards();
+    char *cancel = lookup(42, 6);
+    CHECK(cancel == lookup(42, 5) + 22 && cancel[0] == 'C');
     for (int mode = 1; mode <= 3; ++mode) {
         set_mode(mode, 1);
         set_mode(mode, 0);
@@ -457,11 +540,13 @@ void test_cases(void) {
         map();
     }
     slide();
+    CHECK(lookup(42, 6) == cancel && cancel[0] == 'C');
     say("Display option is ");
     say(lookup(42, 5));
     line();
     backdrop();
     editor();
+    minimap();
     display_driver();
     set_mode(2, 0);
     set_mode(1, 0);

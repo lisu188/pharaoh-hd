@@ -47,7 +47,7 @@ int main() {
             "Expected the original English GOG Pharaoh.exe 2.1.0.0 in this directory.");
 
     // Exclusive create also refuses an existing output that points to the original.
-    constexpr auto output = "PharaohHD.exe";
+    constexpr auto output = profile::output;
 #ifdef _MSC_VER
     std::FILE *file = nullptr;
     if (::fopen_s(&file, output, "wbx") != 0)
@@ -55,13 +55,13 @@ int main() {
     std::FILE *file = std::fopen(output, "wbx");
     if (!file)
 #endif
-        return fail("Could not create PharaohHD.exe. Check write access and existing files.");
+        return fail("Could not create the copy. Check write access and existing files.");
 
     const bool written = std::fwrite(image.data(), 1, image.size(), file) == image.size();
     const bool closed = std::fclose(file) == 0;
     std::vector<Byte> check(fileSize);
     if (!written || !closed || !readFile(output, check) || check != image)
-        return fail("Could not verify the new PharaohHD.exe. Do not run that copy.");
-    std::puts("Created PharaohHD.exe. Choose 1920 x 1080 (Full HD) in the display settings.");
+        return fail("Could not verify the new copy. Do not run that copy.");
+    std::printf("Created %s. Choose %s in the display settings.\n", output, profile::resolution);
     return 0;
 }

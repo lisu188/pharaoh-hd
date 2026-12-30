@@ -1,31 +1,39 @@
 # Pharaoh HD and PharaohMod
 
-This C++17 project targets **Pharaoh Gold 2.1.0.0, English GOG, 32-bit Windows**. It provides a native 1920×1080 display mode and eight gameplay fixes. Each build uses the same fixed set of verified game addresses.
+This C++17 mod adds **3840×2160 (4K UHD)** and **1920×1080 (Full HD)** to English GOG Pharaoh Gold 2.1.0.0 for 32-bit Windows. Both versions include [eight gameplay fixes](#gameplay-fixes). You need your own [matching game installation](#supported-executable).
 
-## Playing in HD
+## Playing in 4K or Full HD
 
-Open `PharaohHD.exe` in the game directory if you already created the separate copy. In the city, open **Options → Display options**, choose **Full screen**, then **1920 x 1080 (Full HD)**. This replaces the third resolution slot. A saved selection of 1024×768 already selects that slot. 640×480 and 800×600 remain available. DirectDraw can drop back to those modes if the driver declines a 16-bit display request.
+1. [Build](#build-for-windows) the tools and [create a local copy](#create-a-local-copy) if you do not already have one.
+2. Launch **`Pharaoh4K.exe`** for 4K or **`PharaohHD.exe`** for Full HD from the game directory.
+3. In a city, open **Options → Display options**, choose **Full screen**, then select the third resolution. A saved selection of 1024×768 already uses that slot.
 
-| Choose one | Use |
-|---|---|
-| `PharaohHD.exe` | Separate local copy created by `PharaohHDCopy`. Launch directly without a mod loader. |
-| `PharaohHD.dll` | HD and the same eight gameplay fixes, applied to the original game at startup. |
-| `PharaohMod.dll` | The gameplay fixes alone, keeping the original resolutions. |
+| Resolution | Copy tool | Launch directly | Optional DLL for the original game |
+|---|---|---|---|
+| 3840×2160 | `Pharaoh4KCopy` | `Pharaoh4K.exe` | `Pharaoh4K.dll` |
+| 1920×1080 | `PharaohHDCopy` | `PharaohHD.exe` | `PharaohHD.dll` |
+| Original modes | — | `Pharaoh.exe` | `PharaohMod.dll` for gameplay fixes only |
 
-The HD view keeps the artwork at its original scale. The city spans 29 tile columns with the sidebar open and 31 with it collapsed, up from 14 and 16. The renderer uses 71 staggered rows. The new positions for Db, Pop and the date include their mouse targets. The sidebar, sliding panels, editor and top bar reuse the installed artwork. The fixed 1024×768 backgrounds are centered. A centered 1184×934 window on the 1200×1600 Kingdom map preserves panning. Mouse input includes the last visible row and column.
+Both copies can coexist. Each maps the third resolution slot to its own size, so close the game and start the other copy to switch between 4K and Full HD. Both retain 640×480 and 800×600. DirectDraw can fall back to those modes if the driver declines a 16-bit display request.
+
+The game draws more of the city at the original artwork scale. Text and controls stay at their native pixel size and can look small on a high-density screen. In 4K, the city spans 61 tile columns with the sidebar open and 63 with it collapsed, over 143 staggered rows. Full HD uses 29 or 31 columns and 71 rows. The Db, Pop and date indicators move with their mouse targets. The sidebar, sliding panels, editor and top bar reuse the installed artwork.
+
+The mod centers fixed 1024×768 backgrounds. The 1200×1600 Kingdom map remains pannable inside a 1184×1584 viewport in 4K or a 1184×934 viewport in Full HD. Mouse input includes the last visible row and column.
 
 ### Create a local copy
 
-Build the project using one of the methods below. Run the host tool with the game directory as its working directory. It only accepts the matching `Pharaoh.exe`. It creates `PharaohHD.exe` exclusively, verifies it by reading it back, and refuses to overwrite an existing file. If creating a new version, move the previous copy somewhere safe first. Keep copies of the game executable private.
+Run the tool from your build with the game directory as its working directory. The examples create `Pharaoh4K.exe`. To create `PharaohHD.exe` instead, substitute `PharaohHDCopy` for `Pharaoh4KCopy` in the tool path.
+
+Each tool reads the matching original `Pharaoh.exe`, creates a separate file and verifies it by reading it back. It refuses to overwrite an existing output. Move an older copy of that resolution somewhere safe before rebuilding it. Keep game executables private.
 
 ```powershell
-$tool = (Resolve-Path .\build\Release\PharaohHDCopy.exe).Path
+$tool = (Resolve-Path .\build\Release\Pharaoh4KCopy.exe).Path
 Set-Location 'C:\Program Files (x86)\GOG Galaxy\Games\Pharaoh Gold'
 & $tool
 ```
 
 ```bash
-tool="$PWD/build/PharaohHDCopy"
+tool="$PWD/build/Pharaoh4KCopy"
 game='/mnt/c/Program Files (x86)/GOG Galaxy/Games/Pharaoh Gold'
 (cd "$game" && "$tool")
 ```
@@ -34,9 +42,9 @@ The local copy uses the same assets, settings and saves as the original installa
 
 ### DLL use
 
-Use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup, before display initialization or city logic. Copying a DLL next to the game alone has no effect. No loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with the HD copy.
+Use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup, before display initialization or city logic. Copying a DLL next to the game alone has no effect. No loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with either modified executable.
 
-Windows debug output reports `PharaohHD: 1920 x 1080 mode and eight gameplay fixes available.` or `PharaohMod: eight gameplay fixes active.` A rejected or failed initialization returns false. If rollback is incomplete, close the game. Disable the DLL in your loader and restart to remove its changes. Unloading the DLL mid-session leaves the changes active until exit. The game has no callbacks into the DLL.
+Windows debug output identifies the active DLL and mode. For example, the 4K build reports `Pharaoh4K: 3840 x 2160 mode and eight gameplay fixes available.` A rejected or failed initialization returns false. If rollback is incomplete, close the game. Disable the DLL in your loader and restart to remove its changes. Unloading the DLL mid-session leaves the changes active until exit. The game has no callbacks into the DLL.
 
 ### Supported executable
 
@@ -74,7 +82,7 @@ cmake -S . -B build -A Win32
 cmake --build build --config Release
 ```
 
-The Visual Studio outputs are `build\Release\PharaohHD.dll`, `PharaohMod.dll` and `PharaohHDCopy.exe`. The project selects the static MSVC runtime.
+Visual Studio places both copy tools and all three DLLs in `build\Release`. The project selects the static MSVC runtime.
 
 ## Cross-build and test on Linux or WSL
 
@@ -86,7 +94,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-This produces both Windows DLLs and the Linux `build/PharaohHDCopy` tool. To run the original and corrected game routines too, point CMake at the local game directory. These tests also use `gcc -m32` for freestanding code, GNU assembler and linker, and `qemu-system-i386`.
+This produces the three Windows DLLs and the Linux tools `build/Pharaoh4KCopy` and `build/PharaohHDCopy`. To run the original and corrected game routines too, point CMake at the local game directory. These tests also use `gcc -m32` for freestanding code, GNU assembler and linker, and `qemu-system-i386`.
 
 ```bash
 game='/mnt/c/Program Files (x86)/GOG Galaxy/Games/Pharaoh Gold'
@@ -95,15 +103,18 @@ cmake --build build
 ctest --test-dir build -V
 ```
 
-With a game directory, CTest runs five checks for the DLLs, the generated HD table and both game profiles. Without it, only the two PE layout checks run. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
+With a game directory, CTest runs seven checks for the DLLs, both generated display tables and all three profiles. Without it, only the three PE layout checks run. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
 
 ## Implementation and test image
 
-`src/profile.hpp` merges the edit lists at compile time. `src/hd.s` contains the annotated display changes. The checked-in `src/hd_bytes.hpp` lets both Windows and WSL build without game files or an assembler. To regenerate after changing the assembly, run `python3 -B tools/assemble_hd.py --game "$game" --write` with GNU binutils. Omit `--write` to verify the generated table.
+`src/profile.hpp` merges the edit lists at compile time. `src/hd.s` contains the annotated display changes. The generated headers `src/hd_bytes.hpp` and `src/uhd_bytes.hpp` let both Windows and WSL build without game files or an assembler. To regenerate after changing the assembly, run `python3 -B tools/assemble_hd.py --game "$game" --write` with GNU binutils. Omit `--write` to verify both generated tables.
 
 To capture an unscaled BMP of the deterministic test map with the original x86 terrain, font and panel renderers, choose an unused output name.
 
 ```bash
+python3 -B tests/run.py --4k --game "$game" --dll build/Pharaoh4K.dll \
+  --copy-tool build/Pharaoh4KCopy --capture build/4k-check.bmp
+
 python3 -B tests/run.py --hd --game "$game" --dll build/PharaohHD.dll \
   --copy-tool build/PharaohHDCopy --capture build/hd-check.bmp
 ```

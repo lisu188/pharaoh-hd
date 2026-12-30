@@ -3,7 +3,11 @@
 #include "gameplay.hpp"
 
 #ifdef PHARAOH_HD
+#ifdef PHARAOH_4K
+#include "uhd_bytes.hpp"
+#else
 #include "hd_bytes.hpp"
+#endif
 
 namespace pharaoh::profile {
 constexpr Word hdCount = sizeof(hd::edits) / sizeof(hd::edits[0]);
@@ -31,12 +35,23 @@ constexpr Combined combine() {
 constexpr Combined all = combine();
 constexpr auto &edits = all.entries;
 constexpr Word editBytes = checkedLength(edits);
-static_assert(editCount == 56 && editBytes == pharaoh::editBytes + sizeof(hd::bytes));
+static_assert(editBytes == pharaoh::editBytes + sizeof(hd::bytes));
 
 // The two sets of edits are disjoint and leave the section length unchanged.
 constexpr Word correctedTextCrc = pharaoh::correctedTextCrc ^ hd::crcDifference;
+#ifdef PHARAOH_4K
+static_assert(editCount == 55);
+constexpr const char *active =
+    "Pharaoh4K: 3840 x 2160 mode and eight gameplay fixes available.\n";
+constexpr const char *output = "Pharaoh4K.exe";
+constexpr const char *resolution = "3840 x 2160 (4K UHD)";
+#else
+static_assert(editCount == 56);
 constexpr const char *active =
     "PharaohHD: 1920 x 1080 mode and eight gameplay fixes available.\n";
+constexpr const char *output = "PharaohHD.exe";
+constexpr const char *resolution = "1920 x 1080 (Full HD)";
+#endif
 } // namespace pharaoh::profile
 
 #else

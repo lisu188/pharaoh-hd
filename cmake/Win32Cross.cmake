@@ -18,7 +18,7 @@ function(add_pharaoh_dll target)
                 -DPHARAOH_FREESTANDING -Os -ffreestanding -fno-exceptions -fno-rtti
                 -fno-asynchronous-unwind-tables -Wall -Wextra -Werror
                 -c "${CMAKE_CURRENT_SOURCE_DIR}/src/mod.cpp" -o "${mod_obj}"
-        DEPENDS ${game_sources} src/hd_bytes.hpp VERBATIM)
+        DEPENDS ${game_sources} src/hd_bytes.hpp src/uhd_bytes.hpp VERBATIM)
     add_custom_command(OUTPUT "${mod_dll}"
         COMMAND "${PE_LD}" -m i386pe --dll --entry "_DllMain@12" --no-insert-timestamp
                 --image-base 0x10000000 --dynamicbase --nxcompat --exclude-all-symbols
@@ -30,3 +30,4 @@ endfunction()
 
 add_pharaoh_dll(PharaohMod)
 add_pharaoh_dll(PharaohHD -DPHARAOH_HD)
+add_pharaoh_dll(Pharaoh4K -DPHARAOH_HD -DPHARAOH_4K)
