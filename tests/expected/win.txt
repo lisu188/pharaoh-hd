@@ -1,0 +1,29 @@
+Normal custom scenario, 100 residents, culture 40, no enemies. Negative duration denotes time limit.
+  survive=0 elapsed=5 population target=0 culture target=0 -> flag=0 win=0 loss=0 msg=0
+  survive=5 elapsed=4 population target=0 culture target=0 -> flag=0 win=0 loss=0 msg=0
+  survive=5 elapsed=5 population target=0 culture target=0 -> flag=-1 win=0 loss=1 msg=311
+  survive=5 elapsed=6 population target=0 culture target=0 -> flag=-1 win=0 loss=1 msg=311
+  survive=1 elapsed=1 population target=0 culture target=0 -> flag=-1 win=0 loss=1 msg=311
+  survive=10 elapsed=10 population target=0 culture target=0 -> flag=-1 win=0 loss=1 msg=311
+  survive=5 elapsed=5 population target=1 culture target=0 -> flag=1 win=1 loss=0 msg=0
+  survive=5 elapsed=4 population target=100 culture target=0 -> flag=0 win=0 loss=0 msg=0
+  survive=5 elapsed=5 population target=100 culture target=0 -> flag=1 win=1 loss=0 msg=0
+  survive=5 elapsed=5 population target=101 culture target=0 -> flag=-1 win=0 loss=1 msg=311
+  survive=5 elapsed=5 population target=0 culture target=40 -> flag=1 win=1 loss=0 msg=0
+  survive=5 elapsed=5 population target=0 culture target=41 -> flag=-1 win=0 loss=1 msg=311
+  survive=-5 elapsed=5 population target=100 culture target=0 -> flag=1 win=1 loss=0 msg=0
+  survive=0 elapsed=5 population target=100 culture target=0 -> flag=1 win=1 loss=0 msg=0
+Control, one resident at age 98 instead of 99.
+  year 1 before=100 age99=0 deaths=1 births=1 census=100 residents=100 new gap=0
+  survive=0 elapsed=1 population target=99 culture target=0 -> flag=1 win=1 loss=0 msg=0
+  survive=5 elapsed=5 population target=99 culture target=0 -> flag=1 win=1 loss=0 msg=0
+Age step, 100 starting residents, one of each age, 99 still in homes.
+  year 1 before=100 age99=1 deaths=2 births=1 census=98 residents=99 new gap=1
+  survive=0 elapsed=1 population target=99 culture target=0 -> flag=0 win=0 loss=0 msg=0
+  survive=0 elapsed=1 population target=98 culture target=0 -> flag=1 win=1 loss=0 msg=0
+  survive=5 elapsed=5 population target=99 culture target=0 -> flag=-1 win=0 loss=1 msg=311
+Control, time limit without another objective.
+  survive=-5 elapsed=4 population target=0 culture target=0 -> flag=0 win=0 loss=0 msg=0
+  survive=-5 elapsed=5 population target=0 culture target=0 -> flag=-1 win=0 loss=0 msg=0
+Control, 6 enemies and 100 of 1000 peak residents remain.
+  survive=5 elapsed=5 population target=0 culture target=0 -> flag=-1 win=0 loss=1 msg=311

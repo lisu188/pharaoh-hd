@@ -1,0 +1,25 @@
+100 residents, ages 0-98 and one extra age 98, then repeat with age 99 instead.
+  year 1 before=100 age99=0 deaths=1 births=1 census=100 residents=100 new gap=0
+  year 1 before=100 age99=1 deaths=2 births=1 census=99 residents=99 new gap=0
+No other person is in the oldest decade after the shift.
+  year 1 before=100 age99=1 deaths=1 births=8 census=107 residents=107 new gap=0
+Second population example, 300 residents, 293 age 5-49, 6 age 90-95, one age 99.
+  year 1 before=300 age99=1 deaths=1 births=19 census=318 residents=318 new gap=0
+2000 residents 0 to 49 at year 0, repeated demographic steps, fixed health 100.
+  year 1 before=2000 age99=0 deaths=0 births=120 census=2120 residents=2120 new gap=0
+  year 50 before=3600 age99=0 deaths=33 births=33 census=3600 residents=3600 new gap=0
+  year 80 before=3600 age99=7 deaths=54 births=54 census=3600 residents=3600 new gap=0
+Control, a pre-existing mismatch with two aged out and one housed.
+  year 1 before=3 age99=2 deaths=1 births=0 census=1 residents=0 new gap=1
+  remaining age-99 count=1
+Ages 0 to 99, 10 people each, health 10 through 100.
+  health=10  year 1 before=1000 age99=10 deaths=389 births=26 census=637 residents=637 new gap=0
+  health=20  year 1 before=1000 age99=10 deaths=320 births=26 census=706 residents=706 new gap=0
+  health=30  year 1 before=1000 age99=10 deaths=255 births=27 census=772 residents=772 new gap=0
+  health=40  year 1 before=1000 age99=10 deaths=204 births=27 census=823 residents=823 new gap=0
+  health=50  year 1 before=1000 age99=10 deaths=163 births=29 census=866 residents=866 new gap=0
+  health=60  year 1 before=1000 age99=10 deaths=130 births=29 census=899 residents=899 new gap=0
+  health=70  year 1 before=1000 age99=10 deaths=97 births=30 census=933 residents=933 new gap=0
+  health=80  year 1 before=1000 age99=10 deaths=73 births=30 census=957 residents=957 new gap=0
+  health=90  year 1 before=1000 age99=10 deaths=49 births=30 census=981 residents=981 new gap=0
+  health=100  year 1 before=1000 age99=10 deaths=27 births=30 census=1003 residents=1003 new gap=0

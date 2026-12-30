@@ -1,0 +1,122 @@
+# Pharaoh HD and PharaohMod
+
+This C++17 mod adds **3840×2160 (4K UHD)** and **1920×1080 (Full HD)** to English GOG Pharaoh Gold 2.1.0.0 for 32-bit Windows. Both versions include [eight gameplay fixes](#gameplay-fixes). You need your own [matching game installation](#supported-executable).
+
+## Playing in 4K or Full HD
+
+1. [Build](#build-for-windows) the tools and [create a local copy](#create-a-local-copy) if you do not already have one.
+2. Launch **`Pharaoh4K.exe`** for 4K or **`PharaohHD.exe`** for Full HD from the game directory.
+3. In a city, open **Options → Display options**, choose **Full screen**, then select the third resolution. A saved selection of 1024×768 already uses that slot.
+
+| Resolution | Copy tool | Launch directly | Optional DLL for the original game |
+|---|---|---|---|
+| 3840×2160 | `Pharaoh4KCopy` | `Pharaoh4K.exe` | `Pharaoh4K.dll` |
+| 1920×1080 | `PharaohHDCopy` | `PharaohHD.exe` | `PharaohHD.dll` |
+| Original modes | — | `Pharaoh.exe` | `PharaohMod.dll` for gameplay fixes only |
+
+Both copies can coexist. Each maps the third resolution slot to its own size, so close the game and start the other copy to switch between 4K and Full HD. Both retain 640×480 and 800×600. DirectDraw can fall back to those modes if the driver declines a 16-bit display request.
+
+The game draws more of the city at the original artwork scale. Text and controls stay at their native pixel size and can look small on a high-density screen. In 4K, the city spans 61 tile columns with the sidebar open and 63 with it collapsed, over 143 staggered rows. Full HD uses 29 or 31 columns and 71 rows. The Db, Pop and date indicators move with their mouse targets. The sidebar, sliding panels, editor and top bar reuse the installed artwork.
+
+The mod centers fixed 1024×768 backgrounds. The 1200×1600 Kingdom map remains pannable inside a 1184×1584 viewport in 4K or a 1184×934 viewport in Full HD. Mouse input includes the last visible row and column.
+
+### Create a local copy
+
+Run the tool from your build with the game directory as its working directory. The examples create `Pharaoh4K.exe`. To create `PharaohHD.exe` instead, substitute `PharaohHDCopy` for `Pharaoh4KCopy` in the tool path.
+
+Each tool reads the matching original `Pharaoh.exe`, creates a separate file and verifies it by reading it back. It refuses to overwrite an existing output. Move an older copy of that resolution somewhere safe before rebuilding it. Keep game executables private.
+
+```powershell
+$tool = (Resolve-Path .\build\Release\Pharaoh4KCopy.exe).Path
+Set-Location 'C:\Program Files (x86)\GOG Galaxy\Games\Pharaoh Gold'
+& $tool
+```
+
+```bash
+tool="$PWD/build/Pharaoh4KCopy"
+game='/mnt/c/Program Files (x86)/GOG Galaxy/Games/Pharaoh Gold'
+(cd "$game" && "$tool")
+```
+
+The local copy uses the same assets, settings and saves as the original installation. Start `Pharaoh.exe` to play the original version. Neither the builder nor the DLL modifies existing saves. Normal gameplay can persist changes to city state, so use a separate save when first trying the mod. Existing census drift and already overwritten orders cannot be reconstructed.
+
+### DLL use
+
+Use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup, before display initialization or city logic. Copying a DLL next to the game alone has no effect. No loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with either modified executable.
+
+Windows debug output identifies the active DLL and mode. For example, the 4K build reports `Pharaoh4K: 3840 x 2160 mode and eight gameplay fixes available.` A rejected or failed initialization returns false. If rollback is incomplete, close the game. Disable the DLL in your loader and restart to remove its changes. Unloading the DLL mid-session leaves the changes active until exit. The game has no callbacks into the DLL.
+
+### Supported executable
+
+The reference `Pharaoh.exe` is 2,142,208 bytes. Its SHA-256 is
+
+```text
+b21b7d719491bb45dfb324ba95231a5b0960ab25fea1bf3fb21da65da7eca662
+```
+
+You can check the original file in PowerShell with `Get-FileHash -Algorithm SHA256 .\Pharaoh.exe`. A matching version number alone is insufficient. Other releases, widescreen modifications and loaders that change executable code before this mod loads may fail the checks.
+
+At startup each DLL checks the main module, PE headers, the loaded code section and each edit range. The first application also requires the active city index to be zero. The DLL records page access before writing, verifies the result, flushes the instruction cache and restores page access. If verification, flushing or restoration fails it attempts to restore the saved bytes. Repeated OS failures can prevent recovery. Reattaching to a fully corrected image makes no further writes.
+
+## Gameplay fixes
+
+| Area | Correction |
+|---|---|
+| Survival | A mission with only a Survival objective can win at the deadline. Additional goals and defeat checks still apply. |
+| Census | Residents ageing out at 99 count once in annual deaths. The age table no longer deducts them a second time. |
+| Granary orders | Dragging Clear Land over a granary and then shrinking the selection keeps its order slot reserved. Demolishing the granary still releases it. |
+| Treasury | Last year's expenses include Theft and Requests and Festivals. The game uses the corrected total when calculating tribute and the Kingdom rating. |
+| Prosperity | Advice uses last year's construction spending consistently with the rating calculation. |
+| Sentiment summary | At a score of zero, the Chief Overseer names the correct cause. |
+| Sentiment details | Scores below 50 use the correct explanation for each of the five causes. With no specific cause, the panel uses general advice. |
+| Sentiment recovery | The simulation clears the previous cause when no negative contribution remains. |
+
+**Balance effect.** The Treasury change fixes the shared annual expense calculation. This can change actual tribute and Kingdom outcomes. In the combined theft and request test, tribute fell from 225 to 100 and Kingdom closed at 49 instead of 50. The separate Prosperity scoring formula is unchanged. See [the validation notes](VALIDATION.md) for before-and-after results.
+
+## Build for Windows
+
+Use CMake 3.20 or newer with a Visual Studio C++ toolchain and the Windows SDK. Configure for Win32 even on a 64-bit PC.
+
+```powershell
+cmake -S . -B build -A Win32
+cmake --build build --config Release
+```
+
+Visual Studio places both copy tools and all three DLLs in `build\Release`. The project selects the static MSVC runtime.
+
+## Cross-build and test on Linux or WSL
+
+The tested build uses CMake, Ninja, a host C++ compiler, Clang 18, `llvm-dlltool-18` and GNU binutils with the `i386pe` linker target. The build needs no game files. Python 3.8 or newer enables the default DLL layout test. To build without Python, configure with `-DBUILD_TESTING=OFF`.
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+This produces the three Windows DLLs and the Linux tools `build/Pharaoh4KCopy` and `build/PharaohHDCopy`. To run the original and corrected game routines too, point CMake at the local game directory. These tests also use `gcc -m32` for freestanding code, GNU assembler and linker, and `qemu-system-i386`.
+
+```bash
+game='/mnt/c/Program Files (x86)/GOG Galaxy/Games/Pharaoh Gold'
+cmake -S . -B build -DPHARAOH_GAME_DIR="$game"
+cmake --build build
+ctest --test-dir build -V
+```
+
+With a game directory, CTest runs seven checks for the DLLs, both generated display tables and all three profiles. Without it, only the three PE layout checks run. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
+
+## Implementation and test image
+
+`src/profile.hpp` merges the edit lists at compile time. `src/hd.s` contains the annotated display changes. The generated headers `src/hd_bytes.hpp` and `src/uhd_bytes.hpp` let both Windows and WSL build without game files or an assembler. To regenerate after changing the assembly, run `python3 -B tools/assemble_hd.py --game "$game" --write` with GNU binutils. Omit `--write` to verify both generated tables.
+
+To capture an unscaled BMP of the deterministic test map with the original x86 terrain, font and panel renderers, choose an unused output name.
+
+```bash
+python3 -B tests/run.py --4k --game "$game" --dll build/Pharaoh4K.dll \
+  --copy-tool build/Pharaoh4KCopy --capture build/4k-check.bmp
+
+python3 -B tests/run.py --hd --game "$game" --dll build/PharaohHD.dll \
+  --copy-tool build/PharaohHDCopy --capture build/hd-check.bmp
+```
+
+[Validation and limitations](VALIDATION.md) describe what the VM executes and which Windows behavior remains untested.

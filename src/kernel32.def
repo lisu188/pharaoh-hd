@@ -1,0 +1,7 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+    GetModuleHandleA@4
+    GetCurrentProcess@0
+    VirtualProtect@16
+    FlushInstructionCache@12
+    OutputDebugStringA@4
