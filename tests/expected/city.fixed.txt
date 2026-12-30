@@ -1,0 +1,40 @@
+Five named causes across sentiment 0-100
+  wrong summary at 0=0/5, wrong summary at 1-49=0/245, wrong detail at 0-49=0/250, unexpected output at 50-100=0
+Isolated display cases, cause 0 means no specific cause.
+tax=7 sent=1 cause=0 [61/21] | detail [61/42] general
+tax=7 sent=0 cause=0 [61/20] | detail [61/42] general
+tax=7 sent=1 cause=1 [61/21] [61/32] because of food shortages. | detail [61/37] food
+tax=7 sent=0 cause=1 [61/20] [61/32] because of food shortages. | detail [61/37] food
+tax=7 sent=1 cause=2 [61/21] [61/33] because of job shortages. | detail [61/38] jobs
+tax=7 sent=0 cause=2 [61/20] [61/33] because of job shortages. | detail [61/38] jobs
+tax=7 sent=1 cause=3 [61/21] [61/34] because of high taxes. | detail [61/39] taxes
+tax=7 sent=0 cause=3 [61/20] [61/34] because of high taxes. | detail [61/39] taxes
+tax=7 sent=1 cause=4 [61/21] [61/35] because wages are low. | detail [61/40] wages
+tax=7 sent=0 cause=4 [61/20] [61/35] because wages are low. | detail [61/40] wages
+tax=7 sent=1 cause=5 [61/21] [61/36] because of so many slums. | detail [61/41] slums
+tax=7 sent=0 cause=5 [61/20] [61/36] because of so many slums. | detail [61/41] slums
+Normal difficulty, 40 occupied Small Shanties, 360 people, 7% unemployed, wage at Kingdom rate.
+notice=109 notice=119 tax=25 sent=34 cause=3 [61/24] [61/34] because of high taxes. | detail [61/39] taxes
+tax=0 sent=38 cause=0 [61/24] | detail [61/42] general
+notice=110 tax=0 sent=42 cause=0 [61/25] | detail [61/42] general
+tax=0 sent=46 cause=0 [61/25] | detail [61/42] general
+notice=111 tax=0 sent=50 cause=0 [61/26] | detail [61/42] general
+Control, same city at 34 but no high-tax history.
+tax=0 sent=38 cause=0 [61/24] | detail [61/42] general
+notice=110 tax=0 sent=42 cause=0 [61/25] | detail [61/42] general
+tax=0 sent=46 cause=0 [61/25] | detail [61/42] general
+notice=111 tax=0 sent=50 cause=0 [61/26] | detail [61/42] general
+Matched history with cause alone cleared after the tax cut.
+notice=109 notice=119 tax=25 sent=34 cause=3 [61/24] [61/34] because of high taxes. | detail [61/39] taxes
+tax=0 sent=38 cause=0 [61/24] | detail [61/42] general
+notice=110 tax=0 sent=42 cause=0 [61/25] | detail [61/42] general
+tax=0 sent=46 cause=0 [61/25] | detail [61/42] general
+notice=111 tax=0 sent=50 cause=0 [61/26] | detail [61/42] general
+Additional simulation cases at the lower boundary.
+tax=7 sent=0 cause=1 [61/20] [61/32] because of food shortages. | detail [61/37] food
+tax=7 sent=0 cause=2 [61/20] [61/33] because of job shortages. | detail [61/38] jobs
+tax=7 sent=0 cause=4 [61/20] [61/35] because wages are low. | detail [61/40] wages
+tax=7 sent=0 cause=5 [61/20] [61/36] because of so many slums. | detail [61/41] slums
+Zero due to tax alone, then remove all tax.
+tax=25 sent=0 cause=3 [61/20] [61/34] because of high taxes. | detail [61/39] taxes
+tax=0 sent=4 cause=0 [61/21] | detail [61/42] general

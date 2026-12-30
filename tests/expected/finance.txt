@@ -1,0 +1,41 @@
+Baseline
+  pre-roll income=2000 expenses=1500 net=500 cash=5500 current tribute=0
+  last-year wages=1500 construction=0 theft=0 requests/festivals=0 tribute=225
+  income=2000 row sum=1725 expense total=1725 net=275 actual change=275 closing cash=5275 Kingdom 50 -> 50
+Theft only
+  pre-roll income=2000 expenses=1600 net=400 cash=5400 current tribute=0
+  last-year wages=1500 construction=0 theft=100 requests/festivals=0 tribute=225
+  income=2000 row sum=1825 expense total=1725 net=275 actual change=175 closing cash=5175 Kingdom 50 -> 50
+Requests and Festivals only
+  pre-roll income=2000 expenses=2100 net=-100 cash=4900 current tribute=0
+  last-year wages=1500 construction=0 theft=0 requests/festivals=600 tribute=225
+  income=2000 row sum=2325 expense total=1725 net=275 actual change=-325 closing cash=4675 Kingdom 50 -> 50
+Theft and requests
+  pre-roll income=2000 expenses=2200 net=-200 cash=4800 current tribute=0
+  last-year wages=1500 construction=0 theft=100 requests/festivals=600 tribute=225
+  income=2000 row sum=2425 expense total=1725 net=275 actual change=-425 closing cash=4575 Kingdom 50 -> 50
+A common festival at 2,000 residents
+  pre-roll income=2000 expenses=1610 net=390 cash=5390 current tribute=0
+  last-year wages=1500 construction=0 theft=0 requests/festivals=110 tribute=225
+  income=2000 row sum=1835 expense total=1725 net=275 actual change=165 closing cash=5165 Kingdom 50 -> 50
+Construction instead
+  pre-roll income=2000 expenses=2200 net=-200 cash=4800 current tribute=0
+  last-year wages=1500 construction=700 theft=0 requests/festivals=0 tribute=100
+  income=2000 row sum=2300 expense total=2300 net=-300 actual change=-300 closing cash=4700 Kingdom 50 -> 49
+Construction last year, varying this year's spending independently
+  pre-roll income=1000 expenses=1100 net=-100 cash=4900 current tribute=0
+  last-year wages=700 construction=400 theft=0 requests/festivals=0 tribute=100
+  income=1000 row sum=1200 expense total=1200 net=-200 actual change=-200 closing cash=4800 Kingdom 50 -> 49
+  construction last=400 this=0 actual Prosperity 30 -> 33  direction 53/21 rating is falling. explanation 53/24
+  construction last=400 this=200 actual Prosperity 30 -> 33  direction 53/21 rating is falling. explanation 53/24
+  construction last=400 this=202 actual Prosperity 30 -> 33  direction 53/20 rating is rising. explanation 53/31
+Loss with no construction last year, varying this year's spending
+  pre-roll income=600 expenses=700 net=-100 cash=4900 current tribute=0
+  last-year wages=700 construction=0 theft=0 requests/festivals=0 tribute=100
+  income=600 row sum=800 expense total=800 net=-200 actual change=-200 closing cash=4800 Kingdom 50 -> 49
+  construction last=0 this=0 actual Prosperity 30 -> 22  direction 53/21 rating is falling. explanation 53/24
+  construction last=0 this=400 actual Prosperity 30 -> 22  direction 53/20 rating is rising. explanation 53/31
+All four income and seven pre-tribute expense rows populated
+  pre-roll income=2621 expenses=1886 net=735 cash=5735 current tribute=0
+  last-year wages=1500 construction=52 theft=30 requests/festivals=45 tribute=225
+  income=2621 row sum=2111 expense total=2036 net=585 actual change=510 closing cash=5510 Kingdom 50 -> 50

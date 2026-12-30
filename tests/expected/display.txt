@@ -1,0 +1,36 @@
+Startup and settings mode 1 produce 640 x 480, stride 1280
+  grid 8 x 31 sidebar at 478 map bottom 480
+  city tile centers checked 218
+  frame checksum 1157829695
+  unpainted pixels 0 black rows 6
+  grid 10 x 31 sidebar at 598 map bottom 480
+  city tile centers checked 276
+  frame checksum 1211952370
+  unpainted pixels 20 black rows 6
+  Kingdom inset 16 viewport 608 x 334, nine input paths, right gap 16, bottom gap 16
+Startup and settings mode 2 produce 800 x 600, stride 1600
+  grid 10 x 39 sidebar at 598 map bottom 600
+  city tile centers checked 352
+  frame checksum 1171936790
+  unpainted pixels 0 black rows 6
+  grid 12 x 39 sidebar at 718 map bottom 600
+  city tile centers checked 426
+  frame checksum 979574313
+  unpainted pixels 20 black rows 6
+  Kingdom inset 16 viewport 768 x 454, nine input paths, right gap 16, bottom gap 16
+Startup and settings mode 3 produce 1024 x 768, stride 2048
+  grid 14 x 50 sidebar at 838 map bottom 765
+  city tile centers checked 648
+  frame checksum 36578009
+  unpainted pixels 0 black rows 9
+  grid 16 x 50 sidebar at 958 map bottom 765
+  city tile centers checked 744
+  frame checksum 463582802
+  unpainted pixels 20 black rows 9
+  Kingdom inset 16 viewport 992 x 622, nine input paths, right gap 16, bottom gap 16
+Both sidebar directions passed all 47 animation steps.
+Display option is 1024 x 768 resolution
+Senate background matches every pixel at 0, 0. Smaller images retain their coordinates.
+Mission editor lower panel passed.
+16-bit mode requests, both fallbacks and total refusal passed.
+Mode changes, both sidebar positions, status clicks and borders passed.
