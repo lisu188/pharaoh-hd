@@ -1,0 +1,25 @@
+Migration, group 61. Each direction covers no cause, food, jobs, taxes, wages and slums.
+Arrivals
+  row=51 detail=68 shortcut=0
+  row=48 detail=63 shortcut=7
+  row=47 detail=62 shortcut=1
+  row=49 detail=64 shortcut=12
+  row=46 detail=61 shortcut=1
+  row=50 detail=67 shortcut=0
+  row=45 detail=60 shortcut=7
+Departures
+  row=58 detail=75 shortcut=0
+  row=55 detail=72 shortcut=7
+  row=54 detail=71 shortcut=1
+  row=56 detail=73 shortcut=12
+  row=53 detail=70 shortcut=1
+  row=57 detail=74 shortcut=0
+  row=52 detail=69 shortcut=7
+Five arrivals, high rate, no change, war blocking arrivals and wartime departures
+  row=44 detail=66 shortcut=0
+  row=44 detail=66 shortcut=0
+  row=59 detail=65 shortcut=0
+  row=43 detail=-2 shortcut=0
+  row=53 detail=70 shortcut=1
+Migration cases=576 incorrect details=0 incorrect shortcuts=0 tax report=12
+Religion cases=6060 missing detail=0 inconsistent detail=0

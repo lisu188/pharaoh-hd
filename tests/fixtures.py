@@ -54,6 +54,25 @@ def sections(suite):
         ranges.extend(
             [(0x4CC110, 0x4CC15D), (0x4CDE60, 0x4CDE7C), (0x4C38F0, 0x4C3943), (0x5D1974, 0x5D19B0)]
         )
+    if suite in ("city", "advice"):
+        ranges.append((0x538050, 0x538850))
+        glue[0x4D6160] = glue[0x4D6200] = "jmp draw"
+        for va in (0x4CF090, 0x536820, 0x4D6250, 0x425730):
+            glue[va] = "ret"
+    if suite == "advice":
+        ranges.extend(
+            [
+                (0x40D130, 0x40D199),  # Chief Overseer click handler
+                (0x4E9500, 0x4E967D),  # sentiment to migration cause
+                (0x52C879, 0x52C98D),  # migration row
+                (0x52CE6E, 0x52CF95),  # religion row
+            ]
+        )
+        # Enter each summary row with the preceding draw call's stack depth.
+        glue[0x52C874] = "push %edi; push %esi; push %ebx; xor %ebx,%ebx"
+        glue[0x52C98D] = "add $36,%esp; pop %ebx; pop %esi; pop %edi; ret"
+        glue[0x52CE65] = "push %ebp; push %ebx; push %esi; push %edi; xor %ebp,%ebp; sub $72,%esp"
+        glue[0x52CF95] = "add $36,%esp; pop %edi; pop %esi; pop %ebx; pop %ebp; ret"
     if suite == "city":
         ranges.extend(
             [
@@ -61,17 +80,12 @@ def sections(suite):
                 (0x4E8840, 0x4E8DAB),
                 (0x4E8EC0, 0x4E8F78),
                 (0x52C713, 0x52C879),
-                (0x538050, 0x538840),
             ]
         )
         # Supply the stack effect of the heading preceding this section of the panel.
         glue[0x52C70C] = "push %ebx; push %esi; xor %ebx,%ebx; sub $0x24,%esp"
         glue[0x52C879] = "pop %esi; pop %ebx; ret"
-        glue[0x4D6200] = "jmp draw"
         glue[0x4E2970] = "jmp notice"
-        glue[0x4D6160] = "jmp draw"
-        for va in (0x4CF090, 0x536820, 0x4D6250, 0x425730):
-            glue[va] = "ret"
     if suite == "finance":
         ranges.extend(
             [
@@ -138,6 +152,8 @@ def sections(suite):
                 (0x406300, 0x406460),
                 (0x40F860, 0x40F992),
                 (0x4525F0, 0x4528A2),
+                (0x46A260, 0x46A319),  # shipwright record allocation and release
+                (0x46EFB0, 0x46F02B),  # ferry terminal record allocation
                 (0x46AC10, 0x46B471),
                 (0x46FEF0, 0x47090A),
                 (0x474380, 0x474F50),
@@ -149,6 +165,8 @@ def sections(suite):
                 (0x5CC8C0, 0x5CC9E0),
                 (0x485080, 0x4851AE),
                 (0x485830, 0x485888),
+                (0x4A4340, 0x4A43EB),  # enter and leave a shipwright queue
+                (0x4F68F0, 0x4F6A4D),  # queue operations with preallocated storage
                 (0x5596D0, 0x55981D),
             ]
         )
@@ -202,6 +220,13 @@ def sections(suite):
                 (0x5C91F0, 0x5C9270),
                 (0x5E047C, 0x5E059C),
                 (0x406250, 0x4062C9),  # status hit testing
+                (0x40C810, 0x40C889),  # confirm the dialog or copy the name into the field
+                (0x40CAC6, 0x40CB2B),  # editor monument picker
+                (0x40CBE0, 0x40CC38),  # editor monument era picker
+                (0x4261D0, 0x4264C4),  # button dispatch and hover hit test
+                (0x4D81A3, 0x4D8214),  # Egyptian name mouse origin through click dispatch
+                (0x520D00, 0x520D9C),  # name panel through its first label
+                (0x5C4358, 0x5C480C),  # 42 rows and OK button
                 (0x40FA40, 0x412500),  # original pixel and sprite drawing
                 (0x425730, 0x42583F),  # original button drawing
                 (0x427A20, 0x42C736),  # clipped and unclipped terrain diamonds
@@ -234,6 +259,21 @@ def sections(suite):
                 (0x5D2A10, 0x5D2A24),  # Kingdom map size and borders
             ]
         )
+        # Record the original UI calls and leave before opening the next screen.
+        glue[0x403C00] = "jmp monument_picker"
+        # Enter the monument picker after the editor has counted the choices.
+        glue[0x40CABF] = "push %esi; push %ebx; mov $8,%ebx"
+        glue[0x40CB2B] = "pop %ebx; pop %esi; ret"
+        glue[0x4D81A1] = "push %esi; push %edi"
+        glue[0x4D8214] = "pop %edi; pop %esi; ret"
+        # Pass through the hovered row without drawing its highlight. The original
+        # click handler still selects the name, looks up the string and copies it.
+        glue[0x4D6740] = "mov 20(%esp),%eax; ret"
+        for va in (0x4CC500, 0x4CC3C0, 0x4CC3E0):
+            glue[va] = "ret"  # omit the text editor refresh
+        glue[0x536820] = "jmp name_panel"
+        glue[0x4D6200] = "jmp name_label"
+        glue[0x520D9C] = "add $36,%esp; pop %edi; pop %esi; ret"
         # Observe return at success or failure, before the next OS call.
         glue[0x426D4C] = "xor %eax,%eax; ret"
         glue[0x426D65] = "mov $1,%eax; ret"

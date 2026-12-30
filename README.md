@@ -1,12 +1,13 @@
 # Pharaoh HD and PharaohMod
 
-This C++17 mod adds **3840×2160 (4K UHD)** and **1920×1080 (Full HD)** to English GOG Pharaoh Gold 2.1.0.0 for 32-bit Windows. Both versions include [eight gameplay fixes](#gameplay-fixes). You need your own [matching game installation](#supported-executable).
+This C++17 mod adds **3840×2160 (4K UHD)** and **1920×1080 (Full HD)** to English GOG Pharaoh Gold 2.1.0.0 for 32-bit Windows. Both versions include [the same gameplay fixes](#gameplay-fixes). You need your own [matching game installation](#supported-executable).
 
 ## Playing in 4K or Full HD
 
 1. [Build](#build-for-windows) the tools and [create a local copy](#create-a-local-copy) if you do not already have one.
 2. Launch **`Pharaoh4K.exe`** for 4K or **`PharaohHD.exe`** for Full HD from the game directory.
-3. In a city, open **Options → Display options**, choose **Full screen**, then select the third resolution. A saved selection of 1024×768 already uses that slot.
+3. In a city, open **Options → Display settings**. If the first button says **Full screen**, use it to enter fullscreen mode. If it says **Windowed screen**, you are already in fullscreen mode.
+4. In **Display options**, choose **3840 x 2160 (4K UHD)** or **1920 x 1080 (Full HD)**, depending on the copy you launched. A saved selection of 1024×768 already uses this slot.
 
 | Resolution | Copy tool | Launch directly | Optional DLL for the original game |
 |---|---|---|---|
@@ -18,7 +19,7 @@ Both copies can coexist. Each maps the third resolution slot to its own size, so
 
 The game draws more of the city at the original artwork scale. Text and controls stay at their native pixel size and can look small on a high-density screen. In 4K, the city spans 61 tile columns with the sidebar open and 63 with it collapsed, over 143 staggered rows. Full HD uses 29 or 31 columns and 71 rows. The Db, Pop and date indicators move with their mouse targets. The sidebar, sliding panels, editor and top bar reuse the installed artwork.
 
-The mod centers fixed 1024×768 backgrounds. The 1200×1600 Kingdom map remains pannable inside a 1184×1584 viewport in 4K or a 1184×934 viewport in Full HD. Mouse input includes the last visible row and column.
+The mod centers fixed 1024×768 backgrounds and aligns the Egyptian name picker, its mouse targets and both monument lists with their menus. The 1200×1600 Kingdom map remains pannable inside a 1184×1584 viewport in 4K or a 1184×934 viewport in Full HD. Mouse input includes the last visible row and column.
 
 ### Create a local copy
 
@@ -38,13 +39,13 @@ game='/mnt/c/Program Files (x86)/GOG Galaxy/Games/Pharaoh Gold'
 (cd "$game" && "$tool")
 ```
 
-The local copy uses the same assets, settings and saves as the original installation. Start `Pharaoh.exe` to play the original version. Neither the builder nor the DLL modifies existing saves. Normal gameplay can persist changes to city state, so use a separate save when first trying the mod. Existing census drift and already overwritten orders cannot be reconstructed.
+The local copy uses the same assets, settings and saves as the original installation. Start `Pharaoh.exe` to play the original version. Neither the builder nor the DLL modifies existing saves. Normal gameplay can persist changes to city state, so use a separate save when first trying the mod. The fixes prevent new damage. They cannot reconstruct missing residents, overwritten orders or shared records in an existing save.
 
 ### DLL use
 
 Use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup, before display initialization or city logic. Copying a DLL next to the game alone has no effect. No loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with either modified executable.
 
-Windows debug output identifies the active DLL and mode. For example, the 4K build reports `Pharaoh4K: 3840 x 2160 mode and eight gameplay fixes available.` A rejected or failed initialization returns false. If rollback is incomplete, close the game. Disable the DLL in your loader and restart to remove its changes. Unloading the DLL mid-session leaves the changes active until exit. The game has no callbacks into the DLL.
+Windows debug output identifies the active DLL and mode. For example, the 4K build reports `Pharaoh4K: 3840 x 2160 mode and gameplay fixes available.` A rejected or failed initialization returns false. If rollback is incomplete, close the game. Disable the DLL in your loader and restart to remove its changes. Unloading the DLL mid-session leaves the changes active until exit. The game has no callbacks into the DLL.
 
 ### Supported executable
 
@@ -65,11 +66,16 @@ At startup each DLL checks the main module, PE headers, the loaded code section 
 | Survival | A mission with only a Survival objective can win at the deadline. Additional goals and defeat checks still apply. |
 | Census | Residents ageing out at 99 count once in annual deaths. The age table no longer deducts them a second time. |
 | Granary orders | Dragging Clear Land over a granary and then shrinking the selection keeps its order slot reserved. Demolishing the granary still releases it. |
+| Shipwrights and ferry terminals | Shrinking a Clear Land selection keeps each surviving building's record reserved, so the next building gets its own. |
+| Gatherers | Previewing Clear Land preserves the count of workers away from a Wood Cutter, Hunting Lodge or Reed Gatherer. |
+| Ship repairs | Ships can leave the tenth shipwright's queue. The original departure check rejected the last valid slot. |
 | Treasury | Last year's expenses include Theft and Requests and Festivals. The game uses the corrected total when calculating tribute and the Kingdom rating. |
 | Prosperity | Advice uses last year's construction spending consistently with the rating calculation. |
 | Sentiment summary | At a score of zero, the Chief Overseer names the correct cause. |
 | Sentiment details | Scores below 50 use the correct explanation for each of the five causes. With no specific cause, the panel uses general advice. |
 | Sentiment recovery | The simulation clears the previous cause when no negative contribution remains. |
+| Migration advice | The Chief Overseer explains arrivals, departures and steady population consistently with the summary. High taxes link to the same report as tax advice. |
+| Religion advice | The detail panel uses the same favor thresholds as the summary and shows advice for three, four or five happy gods. |
 
 **Balance effect.** The Treasury change fixes the shared annual expense calculation. This can change actual tribute and Kingdom outcomes. In the combined theft and request test, tribute fell from 225 to 100 and Kingdom closed at 49 instead of 50. The separate Prosperity scoring formula is unchanged. See [the validation notes](VALIDATION.md) for before-and-after results.
 

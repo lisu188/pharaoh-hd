@@ -40,15 +40,15 @@ static_assert(editBytes == pharaoh::editBytes + sizeof(hd::bytes));
 // The two sets of edits are disjoint and leave the section length unchanged.
 constexpr Word correctedTextCrc = pharaoh::correctedTextCrc ^ hd::crcDifference;
 #ifdef PHARAOH_4K
-static_assert(editCount == 55);
+static_assert(editCount == 73);
 constexpr const char *active =
-    "Pharaoh4K: 3840 x 2160 mode and eight gameplay fixes available.\n";
+    "Pharaoh4K: 3840 x 2160 mode and gameplay fixes available.\n";
 constexpr const char *output = "Pharaoh4K.exe";
 constexpr const char *resolution = "3840 x 2160 (4K UHD)";
 #else
-static_assert(editCount == 56);
+static_assert(editCount == 74);
 constexpr const char *active =
-    "PharaohHD: 1920 x 1080 mode and eight gameplay fixes available.\n";
+    "PharaohHD: 1920 x 1080 mode and gameplay fixes available.\n";
 constexpr const char *output = "PharaohHD.exe";
 constexpr const char *resolution = "1920 x 1080 (Full HD)";
 #endif
@@ -60,6 +60,6 @@ using pharaoh::correctedTextCrc;
 using pharaoh::editBytes;
 using pharaoh::editCount;
 using pharaoh::edits;
-constexpr const char *active = "PharaohMod: eight gameplay fixes active.\n";
+constexpr const char *active = "PharaohMod: gameplay fixes active.\n";
 } // namespace pharaoh::profile
 #endif

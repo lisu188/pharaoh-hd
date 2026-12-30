@@ -13,6 +13,8 @@
 .equ height, 1080
 .endif
 .equ right_shift, width-1024
+.equ menuX, (width-640)/2
+.equ menuY, (height-480)/2
 .equ cell, 60                   # 58 pixels of art plus two pixels of spacing
 .equ columns, (width-180)/cell
 .equ rows, 1 + (height-30)/15
@@ -56,6 +58,12 @@ begin selectRight, 0x4078a7
     nop
 finish selectRight
 edge selectBottom, 0x4078df
+
+# Editor monument and era lists have separate hard-coded mode 3 origins.
+shortValue monumentX, 0x40cad2, menuX+110
+shortValue monumentY, 0x40cad7, menuY+140
+shortValue eraX,      0x40cbec, menuX+110
+shortValue eraY,      0x40cbf1, menuY+140
 
 .ifdef UHD
 # The 143-row camera outline is taller than the 111-pixel minimap.
@@ -126,6 +134,11 @@ shortValue bootWidth,    0x4cfa0a, width
 shortValue bootHeight,   0x4cfa0f, height
 shortValue switchWidth,  0x4cfda3, width
 shortValue switchHeight, 0x4cfdad, height
+
+# The Egyptian name labels already follow the centered 640x480 menu.
+# The separate mouse dispatcher still expects an absolute panel origin.
+shortValue nameHitX, 0x4d81af, menuX+110
+shortValue nameHitY, 0x4d81b4, menuY+30
 
 # Kingdom view and map editor apply the same bounds in seven input paths.
 edge mapRight,    0x4d9b35
@@ -443,6 +456,10 @@ begin slideBase, 0x51ff39
     pop edi
     jmp 0x51ffc1
 finish slideBase
+
+# Draw the family name panel under its labels and 43 hit targets.
+shortValue namePanelX, 0x520d0c, menuX+110
+shortValue namePanelY, 0x520d11, menuY+30
 
 # The Kingdom view reads the shared inset for drawing, panning and clicks.
 begin mapMatte, 0x52f8d1

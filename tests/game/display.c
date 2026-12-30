@@ -128,6 +128,72 @@ static void map_margins(int w) {
     CHECK(MAP_BOTTOM == (w == 3840 ? 345 : 130));
 }
 
+// Record the actual drawing and menu calls, then hit every entry at
+// its visible position using the original 43 button records.
+static int panel_x, panel_y, heading, picker;
+void name_panel(int x, int y, int w, int h) {
+    CHECK(w == 26 && h == 28);
+    panel_x = x;
+    panel_y = y;
+}
+void name_label(int group, int index, int record, int color, int flag, int x, int y, int dx, int dy) {
+    (void)color;
+    CHECK(group == 197 && index == 0 && record == 0x5c4358 && flag == 0);
+    CHECK(x + dx == panel_x + SHORT(record) && y + dy == panel_y);
+    heading = 1;
+}
+void monument_picker(int x, int y, int count, int group) {
+    CHECK(count > 0 && group == picker);
+    CHECK(x == INT(0xe38da8) + 110 && y == INT(0xe38da4) + 140);
+    picker = 0;
+}
+
+static void dialogs(void) {
+    int left = INT(0xe38da8) + 110, top = INT(0xe38da4) + 30;
+    panel_x = panel_y = heading = 0;
+    CALL(0x520d00);
+    CHECK(heading && panel_x == left && panel_y == top);
+    int sx = INT(0xe38e34), sy = INT(0xe38e30);
+    int screen = BYTE(0xe38dda), redraw = BYTE(0xe38dca);
+    BYTE(0xe38dda) = 0x51;
+    BYTE(0xe38dca) = 0;
+    BYTE(0xe38e04) = 1; // left click
+    for (int i = 0; i < 43; ++i) {
+        int row = 0x5c4358 + 28 * i;
+        INT(0xe38e34) = left + (SHORT(row) + SHORT(row + 4)) / 2;
+        INT(0xe38e30) = top + (SHORT(row + 2) + SHORT(row + 6)) / 2;
+        INT(0x6059fc) = -1;
+        BYTE(0xe38e74) = 0;
+        CHECK(((int (*)(void))0x4d81a1)() == i + 1);
+        CHECK(INT(0x7056c8) == i + 1); // hover and click agree
+        if (i == 42) {
+            CHECK(BYTE(0xe38dda) == 0x36 && BYTE(0xe38dca)); // OK
+        } else if (i == 0 || i == 21) {
+            CHECK(INT(0x6059fc) == -1 && !BYTE(0xe38e74)); // column headings
+        } else {
+            CHECK(INT(0x6059fc) == i);
+            const char *name = lookup(197, i);
+            CHECK(name[0]);
+            for (int j = 0;; ++j) {
+                CHECK(j < 32 && BYTE(0xe38e74 + j) == (u8)name[j]);
+                if (!name[j])
+                    break;
+            }
+        }
+    }
+    BYTE(0xe38e04) = 0;
+    BYTE(0xe38dda) = screen;
+    BYTE(0xe38dca) = redraw;
+    INT(0xe38e34) = sx;
+    INT(0xe38e30) = sy;
+    picker = 198;
+    CALL(0x40cabf);
+    CHECK(!picker);
+    picker = 311;
+    CALL(0x40cbe0);
+    CHECK(!picker);
+}
+
 static void set_mode(int mode, int boot) {
     int w = mode == 1 ? 640 : mode == 2 ? 800 : hd ? HD_WIDTH : 1024;
     int h = mode == 1 ? 480 : mode == 2 ? 600 : hd ? HD_HEIGHT : 768;
@@ -141,6 +207,8 @@ static void set_mode(int mode, int boot) {
     CHECK(INT(0xe38e68) == mode);
     CALL(0x51e930);
     map_margins(w);
+    if (INT(0xe36c70)) // skip the uninitialized text case
+        dialogs();
 }
 
 // The guest selects the dimensions. A simulated DirectDraw device accepts
@@ -551,5 +619,6 @@ void test_cases(void) {
     set_mode(2, 0);
     set_mode(1, 0);
     set_mode(3, 0);
+    say("Name panel, 40 names, two headings, OK and both monument lists passed.\n");
     say("Mode changes, both sidebar positions, status clicks and borders passed.\n");
 }

@@ -33,4 +33,5 @@ Display option is 1920 x 1080 (Full HD)
 Senate background matches every pixel at 448, 156. Smaller images retain their coordinates.
 Mission editor lower panel passed.
 16-bit mode requests, both fallbacks and total refusal passed.
+Name panel, 40 names, two headings, OK and both monument lists passed.
 Mode changes, both sidebar positions, status clicks and borders passed.
