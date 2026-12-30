@@ -10,6 +10,19 @@ The driver first supplies the unmodified executable header and complete code sec
 
 [Expected traces](tests/expected) record the observations. Files ending in `.fixed.txt` show the corrected runs. Files with the same base name ending in `.txt` show the stock runs. [guards.txt](tests/expected/guards.txt) covers initialization and error handling.
 
+## Display checks without game files
+
+The two C++17 checks read the 16-bit coordinates from the same edit tables the DLLs and copy builders use. They center a 640×480 menu with the shared [geometry helper](tests/windows/geometry/hd_geometry.h) from [Clash4K revision c33d581](https://github.com/lisu188/clash-4k/blob/c33d581a90f3cbacf3eabddde18dc3e7b19cbfbf/src/hd_geometry.h), retained with its [MIT notice](tests/windows/geometry/LICENSE). They verify both monument lists, the Egyptian name panel and the name hit area against that origin.
+
+| Profile | Menu origin | Name panel and hit area | Monument and era lists |
+|---|---|---|---|
+| Full HD | (640, 300) | (750, 330) | (750, 440) |
+| 4K UHD | (1600, 840) | (1710, 870) | (1710, 980) |
+
+The unmodified header has SHA-256 `6e483479b1592c366e4bcb703abdb8580217bb13289a9c10d195359011b5f796`. Each build uses the local copy.
+
+Synthetic driver records exercise the [probe’s mode counter](tests/windows/modes.hpp) with repeated modes, lower resolutions and unrelated color depths. Only a live Windows run can establish which modes a driver and the game actually use.
+
 ## Full HD and 4K results
 
 The display suite runs original x86 instructions and each compiled display DLL in isolated QEMU guests. It loads a synthetic map, a sample treasury and population, and verified slices of local SG3 and 555 graphics. It uses the original game routines to traverse the camera grid, clip and draw terrain, draw icons and fonts, render the minimap and panels, and pick city tiles. Each completed frame has a recorded checksum. [Original](tests/expected/display.txt), [Full HD](tests/expected/display.fixed.txt) and [4K](tests/expected/display.4k.txt) traces include the lower modes.

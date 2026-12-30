@@ -109,7 +109,20 @@ cmake --build build
 ctest --test-dir build -V
 ```
 
-With a game directory, CTest runs seven checks for the DLLs, both generated display tables and all three profiles. Without it, only the three PE layout checks run. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
+With a game directory, CTest runs nine checks. Five work without game data. They check the three DLL layouts, the menu coordinates in both display profiles and the display probe’s mode counts. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
+
+### Measuring the display on Windows
+
+The optional [display probe](tests/windows) measures the Windows desktop and the foreground window in a private x86 test VM. Build it separately with the cross-build tools above.
+
+```bash
+cmake -S tests/windows -B build/probe -G Ninja
+cmake --build build/probe
+```
+
+Copy `build/probe/display.exe` to an empty writable guest directory and run it once before launching the game. It creates `HDTEST.LOG` beside itself and refuses to overwrite a previous report. It samples every half second and stops after 160 geometry changes, about an hour, or guest shutdown. It records no window titles or input.
+
+The report counts 8-bit and 16-bit driver modes from 640×480 through 3840×2160 at six selected sizes. Counts include refresh-rate variants. A capped scan marks the counts as partial. An advertised mode alone cannot prove a game used it. Check the screen dimensions, bit depth and foreground client size during gameplay against an actual VM capture. The probe does not query DirectDraw pixel masks.
 
 ## Implementation and test image
 
