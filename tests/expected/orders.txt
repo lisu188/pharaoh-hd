@@ -45,3 +45,18 @@ preview   A=6 B=0 slots=1,0  slot1 live=0 owner=1  grain settings=2,0
 demolish  A=6 B=0 slots=1,0  slot1 live=0 owner=1  grain settings=2,0
 placed granary 2, footprint tiles=16
 reuse     A=6 B=1 slots=1,1  slot1 live=1 owner=2  grain settings=0,0
+Shrink preview to the road
+  type=74 first=1 preview=6 end=1 reserved=0 second=1 first owner=2
+  type=136 first=1 preview=6 end=1 reserved=0 second=1 first owner=2
+  type=108 preview=6 end=1 active=0
+  type=115 preview=6 end=1 active=0
+  type=195 preview=6 end=1 active=0
+Commit demolition
+  type=74 first=1 preview=6 end=6 reserved=0 second=1 first owner=2
+  type=136 first=1 preview=6 end=6 reserved=0 second=1 first owner=2
+  type=108 preview=6 end=6 active=0
+  type=115 preview=6 end=6 active=0
+  type=195 preview=6 end=6 active=0
+  shipwright slot=9 remaining after departure=0
+  shipwright slot=10 remaining after departure=1
+Queue errors for ten shipwrights=1 invalid slots accepted=0

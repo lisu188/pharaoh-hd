@@ -42,8 +42,8 @@ Each host tool reads the matching original and exclusively creates a separate fi
 
 | Local executable | SHA-256 |
 |---|---|
-| `PharaohHD.exe` | `cdf2a5dfce07e2831e49358bb482cfa23f51f4cc59c353fc72404ba0eeb6647e` |
-| `Pharaoh4K.exe` | `ed4146cacaf800bdcea5f92a0a72783b7bf9746e6e6af1118cb8d29a8b031edd` |
+| `PharaohHD.exe` | `f72765ea8de2003944e2c22b103ef748bbf7955cea77b1fa519b1be28402dccc` |
+| `Pharaoh4K.exe` | `8787fb64ff637f5c709cd8148d5bdaf8f4a4c168574e6503acf944ea8a11ce2e` |
 
 ## Gameplay results
 
@@ -55,7 +55,10 @@ Each host tool reads the matching original and exclusively creates a separate fi
 | 80 annual updates from 2,000 people | Census 3,455, housed 3,600 | Both 3,600 |
 | Ten starting health levels with 10 people per age | Nine census mismatches | All ten agree with residents in homes |
 | Clear Land preview crosses A, shrinks to a road, then B is built | Both granaries use slot 1 | Slots 1 and 2, settings change independently |
-| Committed demolition of A | B can reuse slot 1 | Same result |
+| Clear Land preview crosses a shipwright or ferry terminal, then shrinks | Next building takes the survivor's slot 1 | New building takes slot 2, original owner keeps slot 1 |
+| Preview crosses a Wood Cutter, Hunting Lodge or Reed Gatherer, then shrinks | Active worker count falls from 2 to 0 | All three keep 2 |
+| Committed demolition | Slots become reusable and worker counts reset | Same result |
+| Queue one ship at each of ten shipwrights and remove each one | Last queue still has one ship | All ten empty, slots 0 and 11 still rejected |
 | Income 2,000, wages 1,500, theft 100 and request 600 | Reported +275, actual −425 | Reported and actual −300 after recalculated tribute |
 | Four income and seven expense rows, plus tribute | Missing two expense categories | Income 2,621, costs 2,111, cash change +510 |
 | Last year's construction 400, current spending 0, 200 or 202 | Advice changes despite score 30 → 33 | Rising throughout |
@@ -64,6 +67,13 @@ Each host tool reads the matching original and exclusively creates a separate fi
 | Sentiment 0 through 49 with five named causes | 250 incorrect details | 0 incorrect |
 | Sentiment 50 through 100 | General advice, then no detail at 100 | Same result |
 | Tax cut from 25% to 0% | Old tax complaint at scores 38, 42 and 46 | No complaint at those scores |
+| Migration row with six causes per direction, housing limits, rapid arrivals, steady population and war | 17 wrong details, one missing | All 18 clickable rows agree with the summary. The wartime block on arrivals stays non-clickable. |
+| 576 combinations of migration, housing and war conditions | 480 incorrect or missing details and 150 incorrect shortcuts | All details and shortcuts match, including the link to the tax report |
+| 6,060 religion cases | 648 missing details and 1,722 inconsistent details | No missing or inconsistent details |
+
+The [Clear Land tests](tests/game/orders.c) use the original placement code for granaries and a single building tile for the five additional workplace types. They use the actual road preview, release logic and shipwright and ferry allocators. The queue checks use preallocated storage and the game's own entry and departure routines.
+
+The [Overseer tests](tests/game/advice.c) record the text identifiers chosen by the game for each summary, then run the click handler and check the detail and shortcut. The migration test combines three directions, six causes and both sides of five conditions, including four versus five arrivals and rates of 79 versus 80. The religion test sweeps the fifth god's favor from 0 to 100 against four peers in 60 configurations. The summary counts favor below 30 and above 70. The former detail thresholds were 40 and 60.
 
 The Treasury test intentionally corrects the value used by the existing tribute and Kingdom calculations. It establishes how those calculations react to the corrected total. The original designers' preferred treatment of those costs is unknown.
 
@@ -73,11 +83,11 @@ The driver checks rejection of a different host, a different timestamp, an unrel
 
 | DLL | Ranges | Bytes covered | Differing bytes | Pages | Resulting CRC-32 |
 |---|---:|---:|---:|---:|---|
-| `PharaohMod.dll` | 9 | 163 | 137 | 8 | `643aafaf` |
-| `PharaohHD.dll` | 56 | 967 | 869 | 20 | `a2781e2a` |
-| `Pharaoh4K.dll` | 55 | 1155 | 1022 | 21 | `ea43ab75` |
+| `PharaohMod.dll` | 19 | 223 | 190 | 9 | `61ffb78b` |
+| `PharaohHD.dll` | 66 | 1027 | 922 | 21 | `a7bd060e` |
+| `Pharaoh4K.dll` | 65 | 1215 | 1075 | 22 | `ef86b351` |
 
-The driver simulates one failed acquisition or restoration at each step, covering 16 failure cases for the gameplay DLL, [40 for Full HD](tests/expected/guards.hd.txt) and [42 for 4K](tests/expected/guards.4k.txt). Each profile also encounters a failed first cache flush. Each returned failure with the entire original header and code region intact and the per-page modes restored. Multiple simultaneous or persistent OS failures are outside this result.
+The driver simulates one failed acquisition or restoration at each step, covering 18 failure cases for the gameplay DLL, [42 for Full HD](tests/expected/guards.hd.txt) and [44 for 4K](tests/expected/guards.4k.txt). Each profile also encounters a failed first cache flush. Each returned failure with the entire original header and code region intact and the per-page modes restored. Multiple simultaneous or persistent OS failures are outside this result.
 
 ## Reproduction
 

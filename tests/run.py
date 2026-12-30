@@ -16,7 +16,7 @@ from fixtures import IMAGE, INPUTS, sections, tables
 
 BASE = Path(__file__).resolve().parent
 DISPLAY_MODES = {"hd": (1920, 1080), "4k": (3840, 2160)}
-SUITES = ("guards", "age", "win", "orders", "finance", "city")
+SUITES = ("guards", "age", "win", "orders", "finance", "city", "advice")
 OUTPUTS = {
     "mod-sections.bin",
     "logic.s",

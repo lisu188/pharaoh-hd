@@ -11,7 +11,7 @@ constexpr Word imageBase = 0x00400000;
 constexpr Word textVA = 0x00401000;
 constexpr Word textSize = 0x0016d24d;
 constexpr Word stockTextCrc = 0x3446c8af;
-constexpr Word correctedTextCrc = 0x643aafaf;
+constexpr Word correctedTextCrc = 0x61ffb78b;
 constexpr Word pageSize = 4096;
 
 // The year-end code consumes EDI (income), ESI (expenses) and EAX (zero).
@@ -35,13 +35,22 @@ constexpr Byte ledger[] = {
 // Low byte of the construction displacement in the advice calculation.
 constexpr Byte lastConstruction[] = {0xf8}; // ea44fc -> ea44f8
 
-constexpr Byte reserveOrders[] = {
-    0x85, 0xdb,       // test ebx,ebx   (preview flag)
-    0x75, 0x11,       // jnz 474b8d     (skip freeing the record)
-    0x0f, 0xb6, 0xc0, // movzx eax,al   (nonzero slot)
-    0x6b, 0xc8, 0x31, // imul ecx,eax,49. The following store scales by four.
-    0x90, 0x90, 0x90,
+// The preview must still mark the footprint, but it cannot release
+// orders, shipwrights or ferries, or reset the number of gatherers away
+// from home. Actual demolition follows the original release paths.
+constexpr Byte previewBuilding[] = {
+    0x85, 0xdb,                               // test ebx,ebx (preview)
+    0x0f, 0x85, 0xb3, 0x00, 0x00, 0x00,       // jnz 474c29 (mark only)
+    0x0f, 0xb6, 0x86, 0x99, 0x9a, 0x79, 0x00, // movzx eax,byte ptr [esi+799a99]
+    0x85, 0xc0,                               // test eax,eax (order slot)
+    0x74, 0x0c,                               // jz 474b8d
+    0x6b, 0xc8, 0x31,                         // imul ecx,eax,49
+    0x90,
 };
+
+// Shipwright allocation returns 1..10. Allow departure from the last
+// queue as well as entry. The existing zero check stays in place.
+constexpr Byte lastShipwright[] = {0x77}; // jae -> ja after cmp al,10
 
 // After removal from homes, [esp] is still the city argument, EAX is the
 // actual count and EDI is the age-99 count already lost in the age shift.
@@ -100,6 +109,39 @@ constexpr Byte detail[] = {
     0x90, 0x90,
 };
 
+// Match the Chief Overseer's immigration and departure summaries. ESI is
+// the game's migration cause. Values 0..3 have shortcuts, higher values
+// already skip this table. Taxes should open the same report as tax advice.
+constexpr Byte migrationShortcut[] = {
+    0x0f, 0xb6, 0xbe, 0xf3, 0x80, 0x53, 0x00, // movzx edi,byte ptr [esi+5380f3]
+    0xeb, 0x0a,                               // jmp 5380fd
+    1, 1, 7, 12,                              // wages, jobs, food, taxes
+    0x90,
+};
+
+constexpr Byte incoming[] = {0}; // cmp ecx,0 selects arrivals, including the war check
+constexpr Byte arriving[] = {66}; // settlers arriving, group 61
+constexpr Byte reasonForArrivals[] = {
+    0x7d, 0xd7,       // jge 53812c (reuse the successful arrivals message)
+    0x83, 0xfe, 0x04, // cmp esi,4
+    0x7c, 0x07,       // jl 538161 (wages, jobs, food and taxes use entries 61..64)
+    0x83, 0xc6, 0x02, // add esi,2 (skip 65 and 66 to reach slums or sentiment)
+    0x90, 0x90, 0x90, 0x90,
+};
+constexpr Byte outgoing[] = {0x49, 0x90}; // dec ecx, ZF now means direction 1
+constexpr Byte steady[] = {65};          // general advice for little change
+
+// The summary counts favor < 30 and > 70. Its last two positive entries
+// cover three gods and four or more gods. The detail uses the same buckets.
+constexpr Byte unhappy[] = {30};
+constexpr Byte happy[] = {70};
+constexpr Byte happyGods[] = {
+    0x6a, 0x04, 0x5e,                   // push 4, pop esi
+    0x39, 0xce,                         // cmp esi,ecx
+    0x0f, 0x4f, 0xf1,                   // cmovg esi,ecx
+    0x81, 0xc6, 0x92, 0x00, 0x00, 0x00, // add esi,146
+};
+
 struct Edit {
     Word address;
     Word originalCrc;
@@ -110,13 +152,23 @@ struct Edit {
 constexpr Edit edits[] = {
     {0x45a60a, 0xf522a315, ledger, sizeof(ledger)},
     {0x46e47e, 0x660951ba, lastConstruction, sizeof(lastConstruction)},
-    {0x474b78, 0x94d769b9, reserveOrders, sizeof(reserveOrders)},
+    {0x474b6e, 0x5e42da03, previewBuilding, sizeof(previewBuilding)},
+    {0x4a43c8, 0x1b0ecf0b, lastShipwright, sizeof(lastShipwright)},
     {0x4e86e1, 0xadeebd7e, ageDeaths, sizeof(ageDeaths)},
     {0x4e8c42, 0x67aa5695, freshReason, sizeof(freshReason)},
     {0x4e92fd, 0x856a5aa8, noMoreDeaths, sizeof(noMoreDeaths)},
     {0x4ea454, 0x767e115c, survival, sizeof(survival)},
     {0x52c7a2, 0xe96ccf45, zeroSummary, sizeof(zeroSummary)},
     {0x5380b2, 0xfd174244, detail, sizeof(detail)},
+    {0x5380ea, 0xc97d81ec, migrationShortcut, sizeof(migrationShortcut)},
+    {0x538105, 0xa505df1b, incoming, sizeof(incoming)},
+    {0x53812d, 0xa3b36a04, arriving, sizeof(arriving)},
+    {0x538153, 0xac7127da, reasonForArrivals, sizeof(reasonForArrivals)},
+    {0x538178, 0xe59504e5, outgoing, sizeof(outgoing)},
+    {0x5381a8, 0x3dd7ffa7, steady, sizeof(steady)},
+    {0x5383a5, 0xe7b74777, unhappy, sizeof(unhappy)},
+    {0x5383bf, 0xfd6d930a, happy, sizeof(happy)},
+    {0x538451, 0xce53d91f, happyGods, sizeof(happyGods)},
 };
 
 constexpr Word editCount = sizeof(edits) / sizeof(edits[0]);
@@ -135,5 +187,5 @@ template <Word N> constexpr Word checkedLength(const Edit (&entries)[N]) {
     return total;
 }
 constexpr Word editBytes = checkedLength(edits);
-static_assert(editCount == 9 && editBytes == 163);
+static_assert(editCount == 19 && editBytes == 223);
 } // namespace pharaoh

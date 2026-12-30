@@ -10,7 +10,7 @@
 #define SIZE 0x16f000u
 
 static const u32 pages[] = {
-    0x45a000, 0x46e000, 0x474000, 0x4e8000, 0x4e9000, 0x4ea000, 0x52c000, 0x538000,
+    0x45a000, 0x46e000, 0x474000, 0x4a4000, 0x4e8000, 0x4e9000, 0x4ea000, 0x52c000, 0x538000,
 #ifdef PHARAOH_HD
     0x407000, 0x4cf000, 0x4d9000, 0x4da000, 0x4db000, 0x4dd000, 0x51e000, 0x51f000,
     0x52f000, 0x536000, 0x537000, 0x53e000,
@@ -29,7 +29,7 @@ static const struct {
 #ifdef PHARAOH_4K
     {0x43ed79, 132},
 #endif
-    {0x45a60a, 68}, {0x46e47e, 1},   {0x474b78, 13},
+    {0x45a60a, 68}, {0x46e47e, 1},   {0x474b6e, 23},  {0x4a43c8, 1},
 #ifdef PHARAOH_HD
     {0x4cfa0a, 2},  {0x4cfa0f, 2},   {0x4cfda3, 2},   {0x4cfdad, 2},  {0x4d9b35, 2},
     {0x4d9b5a, 2},  {0x4da35a, 2},   {0x4da386, 2},   {0x4da809, 2},  {0x4da835, 2},
@@ -64,7 +64,8 @@ static const struct {
     {0x536670, 157}, {0x537120, 26},
 #endif
 #endif
-    {0x5380b2, 29},
+    {0x5380b2, 29}, {0x5380ea, 14}, {0x538105, 1}, {0x53812d, 1}, {0x538153, 14},
+    {0x538178, 2},  {0x5381a8, 1},  {0x5383a5, 1}, {0x5383bf, 1}, {0x538451, 14},
 #ifdef PHARAOH_HD
     {0x53e6a4, 6},
 #endif
@@ -218,11 +219,11 @@ void run_tests(void) {
     for (u32 j = 0; j < COUNT(edits); ++j)
         REQUIRE(touched[j]);
 #ifdef PHARAOH_4K
-    REQUIRE(changed == 1022);
+    REQUIRE(changed == 1075);
 #elif defined(PHARAOH_HD)
-    REQUIRE(changed == 869);
+    REQUIRE(changed == 922);
 #else
-    REQUIRE(changed == 137);
+    REQUIRE(changed == 190);
 #endif
     if (mode == 2) {
         value("Reattach passed. Changed bytes in the ", COUNT(edits));

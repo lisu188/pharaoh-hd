@@ -54,6 +54,25 @@ def sections(suite):
         ranges.extend(
             [(0x4CC110, 0x4CC15D), (0x4CDE60, 0x4CDE7C), (0x4C38F0, 0x4C3943), (0x5D1974, 0x5D19B0)]
         )
+    if suite in ("city", "advice"):
+        ranges.append((0x538050, 0x538850))
+        glue[0x4D6160] = glue[0x4D6200] = "jmp draw"
+        for va in (0x4CF090, 0x536820, 0x4D6250, 0x425730):
+            glue[va] = "ret"
+    if suite == "advice":
+        ranges.extend(
+            [
+                (0x40D130, 0x40D199),  # Chief Overseer click handler
+                (0x4E9500, 0x4E967D),  # sentiment to migration cause
+                (0x52C879, 0x52C98D),  # migration row
+                (0x52CE6E, 0x52CF95),  # religion row
+            ]
+        )
+        # Enter each summary row with the preceding draw call's stack depth.
+        glue[0x52C874] = "push %edi; push %esi; push %ebx; xor %ebx,%ebx"
+        glue[0x52C98D] = "add $36,%esp; pop %ebx; pop %esi; pop %edi; ret"
+        glue[0x52CE65] = "push %ebp; push %ebx; push %esi; push %edi; xor %ebp,%ebp; sub $72,%esp"
+        glue[0x52CF95] = "add $36,%esp; pop %edi; pop %esi; pop %ebx; pop %ebp; ret"
     if suite == "city":
         ranges.extend(
             [
@@ -61,17 +80,12 @@ def sections(suite):
                 (0x4E8840, 0x4E8DAB),
                 (0x4E8EC0, 0x4E8F78),
                 (0x52C713, 0x52C879),
-                (0x538050, 0x538840),
             ]
         )
         # Supply the stack effect of the heading preceding this section of the panel.
         glue[0x52C70C] = "push %ebx; push %esi; xor %ebx,%ebx; sub $0x24,%esp"
         glue[0x52C879] = "pop %esi; pop %ebx; ret"
-        glue[0x4D6200] = "jmp draw"
         glue[0x4E2970] = "jmp notice"
-        glue[0x4D6160] = "jmp draw"
-        for va in (0x4CF090, 0x536820, 0x4D6250, 0x425730):
-            glue[va] = "ret"
     if suite == "finance":
         ranges.extend(
             [
@@ -138,6 +152,8 @@ def sections(suite):
                 (0x406300, 0x406460),
                 (0x40F860, 0x40F992),
                 (0x4525F0, 0x4528A2),
+                (0x46A260, 0x46A319),  # shipwright record allocation and release
+                (0x46EFB0, 0x46F02B),  # ferry terminal record allocation
                 (0x46AC10, 0x46B471),
                 (0x46FEF0, 0x47090A),
                 (0x474380, 0x474F50),
@@ -149,6 +165,8 @@ def sections(suite):
                 (0x5CC8C0, 0x5CC9E0),
                 (0x485080, 0x4851AE),
                 (0x485830, 0x485888),
+                (0x4A4340, 0x4A43EB),  # enter and leave a shipwright queue
+                (0x4F68F0, 0x4F6A4D),  # queue operations with preallocated storage
                 (0x5596D0, 0x55981D),
             ]
         )
