@@ -2,6 +2,7 @@
 /out/
 __pycache__/
 *.dll
+*.[aA][sS][iI]
 *.obj
 *.o
 *.pdb
