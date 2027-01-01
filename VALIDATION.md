@@ -1,6 +1,6 @@
 # Validation of Pharaoh HD and PharaohMod
 
-The tested binaries come from the freestanding Linux cross-build. The original game loaded the [4K plug-in on Windows 98 SE](#windows-98-se). The [earlier standalone test](#full-game-under-wine) used Wine. The Windows SDK build remains unverified.
+The tested binaries come from the freestanding Linux cross-build. The original game loaded the [4K plug-in on Windows 98 SE](#windows-98-se) and rendered Alexandria at 3840×2160, 800×600 and 3840×2160 again. The [earlier standalone test](#full-game-under-wine) used Wine. The Windows SDK build remains unverified.
 
 ## What ran
 
@@ -66,7 +66,21 @@ With the QEMU Monitor, the user interface offered up to 1920×1200 even though t
 
 The first probe misread the high word of `GetVersion` as build 16384. The revised probe uses [GetVersionExA](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getversionexa) and reads the low word of the Win9x build field. It recorded 2222, matching Windows System Properties. The display checks are independent of the version field.
 
-The plug-in run used the [original executable](README.md#supported-executable) with the standalone copy disabled. The game launched through `Pharaoh.exe`, displayed the 4K option and exited through **Quit**. The executable and plug-in were byte-identical to their inputs after guest shutdown. A fresh copy without `PH4K.ASI` on the Default Monitor rendered Alexandria at 1024×768. Its third menu choice still read **1024 x 768 resolution** even with 4K available to Windows.
+All three runs used the [original executable](README.md#supported-executable) with the standalone copy disabled. On the Default Monitor, a fresh copy without `PH4K.ASI` rendered Alexandria at 1024×768. Its third menu choice still read **1024 x 768 resolution** even with 4K available to Windows. The last three rows of both the stock city and display dialog captures were black.
+
+With the same Default Monitor and `PH4K.ASI` present, the third choice read **3840 x 2160 (4K UHD)**. The Windows probe logged the following changes. The times are milliseconds from the start of the probe in the guest. The QEMU captures were taken after the city finished drawing at each size.
+
+| Action | Time (ms) | Windows screen | Game client | City capture |
+|---|---:|---|---|---|
+| Start the game with the third slot selected | 65,938 | 3840×2160×16 | 3840×2160 | 3840×2160 |
+| Select 800×600 in Display options | 410,197 | 800×600×16 | 800×600 | 800×600 |
+| Select 4K again | 449,613 | 3840×2160×16 | 3840×2160 | 3840×2160 |
+
+All three city captures showed terrain, the top bar and the sidebar. None had an entirely black row or column. The screen went black while switching back to 4K and then redrew the city. At startup the client reached 3840×2160 at 65,297 ms, 641 ms before the screen did. A client-size event on its own can also occur during a fallback.
+
+The Egyptian name list appeared in the center. One 200 ms click left the previous name selected even with the new row highlighted. Holding the button for about one second selected the new row and **OK** copied that name into the family field. The cause of the missed click remains unresolved. In Alexandria the sidebar collapsed and expanded, the Kingdom map opened and selecting Pwenet near its right edge displayed the city's trade details. At 800×600 the minimap moved the view. Drawing and input were slow under software emulation.
+
+The game exited through **Quit** and restored the 800×600 desktop. After each normal guest shutdown the tested executable and any installed `PH4K.ASI` were byte-identical to their inputs. These tests cover the original game with its Miles loader on this Windows 98 configuration. They leave the standalone executable on Windows, modern Windows, physical graphics hardware, audible sound and general performance unverified.
 
 | File in the Windows test | SHA-256 |
 |---|---|

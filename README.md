@@ -55,6 +55,8 @@ The English GOG installation includes the Miles Sound System. On the [tested ver
 
 To disable the mod, quit the game, move just `PH4K.ASI` out of the game directory and restart `Pharaoh.exe`. Do this before using a modified executable or another mod loader. Settings and saves remain in the game directory.
 
+On the [Windows 98 SE test VM](VALIDATION.md#windows-98-se), the original game with `PH4K.ASI` displayed Alexandria at **3840×2160**, switched to 800×600 and returned to 3840×2160. The virtual monitor mattered. With EDID enabled Windows listed 58 modes and the city stayed at 800×600. With EDID disabled Windows listed 85 modes, including 3840×2160 at 16 bits. These results apply to the tested virtual adapter and driver.
+
 ### Other DLL loaders
 
 For a file with the `.dll` extension, use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup before opening a city. Placing a plain DLL next to the game has no effect. No separate loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with either modified executable.
