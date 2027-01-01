@@ -7,6 +7,11 @@ using DWORD = unsigned long;
 using WORD = unsigned short;
 using HANDLE = void *;
 struct Rect { long left, top, right, bottom; };
+struct Version {
+    DWORD size, major, minor, build, platform;
+    char servicePack[128];
+};
+static_assert(sizeof(Version) == 148);
 struct Mode {
     char device[32];
     WORD spec, version, size, extra;
@@ -25,7 +30,7 @@ API DWORD GetModuleFileNameA(HANDLE, char *, DWORD);
 API int WriteFile(HANDLE, const char *, DWORD, DWORD *, void *);
 API int FlushFileBuffers(HANDLE);
 API int CloseHandle(HANDLE);
-API DWORD GetVersion();
+API int GetVersionExA(Version *);
 API DWORD GetTickCount();
 API void Sleep(DWORD);
 __declspec(dllimport) __declspec(noreturn) void __stdcall ExitProcess(DWORD);
@@ -99,9 +104,14 @@ struct Observation {
 
 extern "C" void __stdcall Start() {
     openReport();
-    const DWORD version = GetVersion(), start = GetTickCount();
-    record(wsprintfA(line, "Windows %lu.%lu build %lu\r\n", version & 255,
-                     (version >> 8) & 255, (version >> 16) & 32767));
+    const DWORD start = GetTickCount();
+    static Version version{};
+    version.size = sizeof(version);
+    if (GetVersionExA(&version))
+        record(wsprintfA(line, "Windows %lu.%lu build %lu\r\n", version.major,
+                         version.minor, display_test::buildNumber(version.platform, version.build)));
+    else
+        record(wsprintfA(line, "Windows version unavailable\r\n"));
     // Retry with the shorter legacy DEVMODEA only if the first call failed.
     if (!modes(sizeof(Mode)) && !modes(124))
         record(wsprintfA(line, "No modes enumerated\r\n"));

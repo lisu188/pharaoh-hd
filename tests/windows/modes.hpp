@@ -3,6 +3,11 @@
 #include "geometry/hd_geometry.h"
 
 namespace display_test {
+// Win9x (VER_PLATFORM_WIN32_WINDOWS) stores the build in the low word.
+constexpr unsigned long buildNumber(unsigned long platform, unsigned long build) {
+    return platform == 1 ? build & 0xffffUL : build;
+}
+
 struct Counts {
     hd::Size size;
     unsigned indexed = 0;

@@ -17,7 +17,7 @@ function(import_library name)
 endfunction()
 
 import_library(KERNEL32 CreateFileA@28 WriteFile@20 GetModuleFileNameA@12 FlushFileBuffers@4
-               CloseHandle@4 GetVersion@0 GetTickCount@0 Sleep@4 ExitProcess@4)
+               CloseHandle@4 GetVersionExA@4 GetTickCount@0 Sleep@4 ExitProcess@4)
 import_library(USER32 GetSystemMetrics@4 GetForegroundWindow@0 GetClientRect@8 GetDC@4
                ReleaseDC@8 EnumDisplaySettingsA@12 wsprintfA)
 import_library(GDI32 GetDeviceCaps@8)

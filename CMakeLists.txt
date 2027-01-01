@@ -36,9 +36,13 @@ if(WIN32)
     target_compile_definitions(PharaohHD PRIVATE PHARAOH_HD)
     target_sources(Pharaoh4K PRIVATE src/uhd_bytes.hpp)
     target_compile_definitions(Pharaoh4K PRIVATE PHARAOH_HD PHARAOH_4K)
+    set(plugin_dll "$<TARGET_FILE:Pharaoh4K>")
+    set(plugin_dir "$<TARGET_FILE_DIR:Pharaoh4K>/plugin")
 else()
     # Freestanding cross build for Linux and WSL. No Windows SDK or target CRT.
     include(cmake/Win32Cross.cmake)
+    set(plugin_dll "${CMAKE_CURRENT_BINARY_DIR}/Pharaoh4K.dll")
+    set(plugin_dir "${CMAKE_CURRENT_BINARY_DIR}/plugin")
 
     option(BUILD_TESTING "Register cross-build tests with CTest" ON)
     set(PHARAOH_GAME_DIR "" CACHE PATH "English GOG installation for the optional gameplay tests")
@@ -61,6 +65,8 @@ else()
         add_test(NAME pharaoh.pe COMMAND ${test_runner} ${plain})
         add_test(NAME pharaoh.hd.pe COMMAND ${test_runner} ${hd})
         add_test(NAME pharaoh.4k.pe COMMAND ${test_runner} ${uhd})
+        add_test(NAME pharaoh.4k.plugin
+            COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target Pharaoh4KPlugin)
         if(PHARAOH_GAME_DIR)
             add_test(NAME pharaoh.gameplay COMMAND ${test_runner} ${plain} --game "${PHARAOH_GAME_DIR}")
             add_test(NAME pharaoh.hd.source COMMAND "${Python3_EXECUTABLE}" -B
@@ -74,3 +80,11 @@ else()
         endif()
     endif()
 endif()
+
+# Stage only in the build tree. The game loads this name through Miles.
+add_custom_target(Pharaoh4KPlugin
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${plugin_dir}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${plugin_dll}" "${plugin_dir}/PH4K.ASI"
+    COMMAND "${CMAKE_COMMAND}" -E compare_files "${plugin_dll}" "${plugin_dir}/PH4K.ASI"
+    VERBATIM)
+add_dependencies(Pharaoh4KPlugin Pharaoh4K)

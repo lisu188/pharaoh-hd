@@ -4,6 +4,8 @@ This C++17 mod adds **3840×2160 (4K UHD)** and **1920×1080 (Full HD)** to Engl
 
 ## Playing in 4K or Full HD
 
+For 4K you can also [load the mod from the original executable](#4k-plug-in-for-the-original-game). Use only one installation method at a time.
+
 1. [Build](#build-for-windows) the tools and [create a local copy](#create-a-local-copy) if you do not already have one.
 2. Launch **`Pharaoh4K.exe`** for 4K or **`PharaohHD.exe`** for Full HD from the game directory.
 3. In a city, open **Options → Display settings**. If the first button says **Full screen**, use it to enter fullscreen mode. If it says **Windowed screen**, you are already in fullscreen mode.
@@ -41,9 +43,21 @@ game='/mnt/c/Program Files (x86)/GOG Galaxy/Games/Pharaoh Gold'
 
 The local copy uses the same assets, settings and saves as the original installation. Start `Pharaoh.exe` to play the original version. Neither the builder nor the DLL modifies existing saves. Normal gameplay can persist changes to city state, so use a separate save when first trying the mod. The fixes prevent new damage. They cannot reconstruct missing residents, overwritten orders or shared records in an existing save.
 
-### DLL use
+### 4K plug-in for the original game
 
-Use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup, before display initialization or city logic. Copying a DLL next to the game alone has no effect. No loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with either modified executable.
+The English GOG installation includes the Miles Sound System. On the [tested version](#supported-executable), Miles loads `PH4K.ASI` from the game directory at startup. This file is a byte-for-byte copy of `Pharaoh4K.dll` with the plug-in extension. It uses the game's own loader. It requires no injector, replacement sound library or change to `Pharaoh.exe` on disk.
+
+1. Close the game and check the original executable hash below. Use a private copy of the game directory for your first test.
+2. After [configuring the build](#build-for-windows), run `cmake --build build --config Release --target Pharaoh4KPlugin`. The output is `build\Release\plugin\PH4K.ASI` with Visual Studio or `build/plugin/PH4K.ASI` with the Linux cross-build. The target checks that the two files are identical.
+3. Copy only `PH4K.ASI` next to `Pharaoh.exe`. Stop if that name is already in use. Leave `mss32.dll`, `MP3DEC.ASI` and all existing plug-ins in place.
+4. Start `Pharaoh.exe` directly. In a city, open **Options → Display settings**. The third choice should read **3840 x 2160 (4K UHD)**. If it still reads **1024 x 768**, close the game and check the version and plug-in location.
+5. Select 4K in fullscreen mode. The menu label confirms the mod loaded. Verify that the screen actually changes resolution, since DirectDraw can fall back to a smaller mode.
+
+To disable the mod, quit the game, move just `PH4K.ASI` out of the game directory and restart `Pharaoh.exe`. Do this before using a modified executable or another mod loader. Settings and saves remain in the game directory.
+
+### Other DLL loaders
+
+For a file with the `.dll` extension, use an existing, trusted 32-bit mod loader that loads one DLL synchronously at startup before opening a city. Placing a plain DLL next to the game has no effect. No separate loader is included. Each DLL initializes on process attach, without an exported setup routine. Avoid combining the DLLs with one another or with either modified executable.
 
 Windows debug output identifies the active DLL and mode. For example, the 4K build reports `Pharaoh4K: 3840 x 2160 mode and gameplay fixes available.` A rejected or failed initialization returns false. If rollback is incomplete, close the game. Disable the DLL in your loader and restart to remove its changes. Unloading the DLL mid-session leaves the changes active until exit. The game has no callbacks into the DLL.
 
@@ -109,7 +123,7 @@ cmake --build build
 ctest --test-dir build -V
 ```
 
-With a game directory, CTest runs nine checks. Five work without game data. They check the three DLL layouts, the menu coordinates in both display profiles and the display probe’s mode counts. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
+With a game directory, CTest runs ten checks. Six work without game data. They check the three DLL layouts, the menu coordinates in both display profiles and the display probe’s mode counts and build numbers. They also build and compare the 4K plug-in. The QEMU tests read four local game files and selected graphics ranges. They create private temporary files and remove them on exit. Game data, executable copies and saves are excluded from this repository.
 
 ### Measuring the display on Windows
 
@@ -123,6 +137,8 @@ cmake --build build/probe
 Copy `build/probe/display.exe` to an empty writable guest directory and run it once before launching the game. It creates `HDTEST.LOG` beside itself and refuses to overwrite a previous report. It samples every half second and stops after 160 geometry changes, about an hour, or guest shutdown. It records no window titles or input.
 
 The report counts 8-bit and 16-bit driver modes from 640×480 through 3840×2160 at six selected sizes. Counts include refresh-rate variants. A capped scan marks the counts as partial. An advertised mode alone cannot prove a game used it. Check the screen dimensions, bit depth and foreground client size during gameplay against an actual VM capture. The probe does not query DirectDraw pixel masks.
+
+The probe uses `GetVersionExA` and reads the low word of the build number on Windows 9x. The version comes from the compatibility API and can differ from the installed system on newer Windows releases.
 
 ## Implementation and test image
 

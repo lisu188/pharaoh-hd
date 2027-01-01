@@ -1,6 +1,6 @@
 # Validation of Pharaoh HD and PharaohMod
 
-The tested build is the freestanding Linux cross-build. The [full game ran under Wine](#full-game-under-wine). The Windows SDK build and a native Windows game session remain unverified.
+The tested binaries come from the freestanding Linux cross-build. The original game loaded the [4K plug-in on Windows 98 SE](#windows-98-se). The [earlier standalone test](#full-game-under-wine) used Wine. The Windows SDK build remains unverified.
 
 ## What ran
 
@@ -50,6 +50,29 @@ The driver checks resolution changes in both directions. The original fullscreen
 The Egyptian name picker originally used (302, 174) for the panel and mouse input in the third mode. Its text follows the centered 640×480 menu. The tests compare the panel and first label coordinates, then pass all 43 button centers through the original hover and click routines. All 40 names reach the text field byte for byte. The two column headings leave it empty and OK returns to the family screen. The panel now starts at (750, 330) in Full HD and (1710, 870) in 4K. The tests also check the coordinates sent to the monument and era lists. These checks cover all three modes and both startup and settings changes.
 
 The test compares every pixel of the Senate background and its margins. It checks a smaller image, the lower portion of the editor panel, both pan limits of the Kingdom map and nine mouse bounds checks at each limit. All three modes in both display profiles retain their last terrain rows, fill the arrow seam and accept the previously excluded edges of the Kingdom map. Testing stops before tool actions and unrelated game logic. The private screenshot contains synthetic terrain and the original UI. The VM omits native Windows presentation and city simulation.
+
+## Windows 98 SE
+
+The test ran Windows 98 SE 4.10.2222 under QEMU 8.2.2 with an emulated Pentium III, 256 MiB of RAM, a standard VGA adapter with 128 MiB of video memory, sound output disabled and no network. The desktop started at 800×600×16. The installed [VMDisp9x driver](https://github.com/JHRobotics/vmdisp9x/tree/v1.2025.0.119) used its QEMU 2D driver and the optional `VM.UHD` mode list. The original game, settings and saves were isolated in a private test disk.
+
+The display probe counted these driver records at both 8 and 16 bits. Neither enumeration reached the cap. The QEMU display arguments were `-vga none -device VGA,vgamem_mb=128,xres=3840,yres=2160` for the first row and the same device with `,edid=off` appended for the second.
+
+| Virtual monitor | Total modes | 640×480, 800×600, 1024×768, 1280×720 and 1920×1080 | 3840×2160 |
+|---|---:|---|---|
+| QEMU Monitor with EDID | 58 | One per size and depth | Absent at both depths |
+| Default Monitor with EDID disabled | 85 | One per size and depth | One per depth |
+
+With the QEMU Monitor, the user interface offered up to 1920×1200 even though the installed INF contained the UHD settings. In Alexandria, the plug-in showed **3840 x 2160 (4K UHD)**. Selecting it produced a 3840×2160 client area for about a second while the screen stayed at 800×600×16. The client then returned to 800×600 and the game continued. The guest capture and the screen measurements agree on the fallback.
+
+The first probe misread the high word of `GetVersion` as build 16384. The revised probe uses [GetVersionExA](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getversionexa) and reads the low word of the Win9x build field. It recorded 2222, matching Windows System Properties. The display checks are independent of the version field.
+
+The plug-in run used the [original executable](README.md#supported-executable) with the standalone copy disabled. The game launched through `Pharaoh.exe`, displayed the 4K option and exited through **Quit**. The executable and plug-in were byte-identical to their inputs after guest shutdown. A fresh copy without `PH4K.ASI` on the Default Monitor rendered Alexandria at 1024×768. Its third menu choice still read **1024 x 768 resolution** even with 4K available to Windows.
+
+| File in the Windows test | SHA-256 |
+|---|---|
+| `mss32.dll` from the game | `c448378207983d6ff44198e04a8cdc02ab3915cc69955397e7e61894de66ee37` |
+| `Pharaoh4K.dll` and `PH4K.ASI` | `000a5a1b03b012dd5d7bd6aba30b7a77e3b42adcdaffc515af74e80a560fe510` |
+| Revised `display.exe` | `fc8a1620d8cf23805080c1b456b6d0eed870257781447ced14af85ae5ffb94ad` |
 
 ## Full game under Wine
 

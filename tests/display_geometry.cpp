@@ -50,6 +50,8 @@ bool checkMenu() {
 }
 
 bool checkModes() {
+    static_assert(display_test::buildNumber(1, 0x040a08aeUL) == 2222);
+    static_assert(display_test::buildNumber(2, 0x10001UL) == 65537);
     display_test::Modes modes{};
     modes.add({3840, 2160}, 16);
     modes.add({3840, 2160}, 16);
